@@ -116,6 +116,82 @@
             min-height: 45px;
         }
 
+        .roll-result {
+            position: fixed;
+            z-index: 10;
+            top: 24px;
+            left: 50%;
+            padding: 10px 18px;
+            border: 1px solid #666;
+            border-radius: 6px;
+            background: #222;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            transform: translateX(-50%);
+        }
+
+        .roll-result[hidden] {
+            display: none;
+        }
+
+        .roll-result--show {
+            animation: roll-result-pop 850ms ease-out both;
+        }
+
+        .roll-result--show.roll-result--success {
+            animation:
+                roll-result-pop 850ms ease-out both,
+                roll-result-success-flash 850ms ease-out both;
+        }
+
+        .roll-result--show.roll-result--failure {
+            animation:
+                roll-result-pop 850ms ease-out both,
+                roll-result-failure-flash 850ms ease-out both;
+        }
+
+        @keyframes roll-result-pop {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -10px) scale(0.8);
+            }
+            25% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1.08);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+            }
+        }
+
+        @keyframes roll-result-success-flash {
+            0%, 100% {
+                border-color: #666;
+                background: #222;
+                box-shadow: 0 0 0 transparent;
+            }
+            35% {
+                border-color: #8bd19a;
+                background: #193020;
+                box-shadow: 0 0 16px 3px #8bd19a88;
+            }
+        }
+
+        @keyframes roll-result-failure-flash {
+            0%, 100% {
+                border-color: #666;
+                background: #222;
+                box-shadow: 0 0 0 transparent;
+            }
+            35% {
+                border-color: #e58b8b;
+                background: #3a2020;
+                box-shadow: 0 0 16px 3px #e58b8b88;
+            }
+        }
+
         .battle-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -253,6 +329,11 @@
             cursor: pointer;
         }
 
+        .card.playable:disabled {
+            cursor: not-allowed;
+            opacity: 0.4;
+        }
+
         .card.playable:hover:not(:disabled) {
             background: #242424;
             border-color: #aaa;
@@ -266,6 +347,125 @@
         .card.playable:focus-visible {
             outline: 2px solid white;
             outline-offset: 3px;
+        }
+
+        .card-anim--played {
+            animation: card-played 320ms ease-out both;
+        }
+
+        .card-anim--drawn {
+            animation: card-drawn 300ms ease-out both;
+        }
+
+        .card-anim--power-up {
+            animation: card-power-increase 420ms ease-out both;
+        }
+
+        .card-anim--power-down {
+            animation: card-power-decrease 420ms ease-out both;
+        }
+
+        .card-anim--destroyed {
+            pointer-events: none;
+            animation: card-destroyed 480ms ease-in both;
+        }
+
+        .card-anim--played.card-anim--power-up {
+            animation:
+                card-played 320ms ease-out both,
+                card-power-increase 420ms ease-out both;
+        }
+
+        .card-anim--played.card-anim--power-down {
+            animation:
+                card-played 320ms ease-out both,
+                card-power-decrease 420ms ease-out both;
+        }
+
+        .card-anim--destroyed.card-anim--power-up {
+            animation:
+                card-destroyed 480ms ease-in both,
+                card-power-increase 420ms ease-out both;
+        }
+
+        .card-anim--destroyed.card-anim--power-down {
+            animation:
+                card-destroyed 480ms ease-in both,
+                card-power-decrease 420ms ease-out both;
+        }
+
+        @keyframes card-played {
+            from {
+                opacity: 0.65;
+                transform: translateY(8px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes card-drawn {
+            from {
+                background-color: #293a2b;
+                box-shadow: 0 0 8px 2px #8bd19a44;
+            }
+            to {
+                background-color: #1b1b1b;
+                box-shadow: 0 0 0 0 transparent;
+            }
+        }
+
+        @keyframes card-power-increase {
+            0%, 100% {
+                background: #1b1b1b;
+                border-color: #444;
+                box-shadow: 0 0 0 0 transparent;
+            }
+            45% {
+                background: #293a2b;
+                border-color: #8bd19a;
+                box-shadow: 0 0 8px 2px #8bd19a66;
+            }
+        }
+
+        @keyframes card-power-decrease {
+            0%, 100% {
+                background: #1b1b1b;
+                border-color: #444;
+                box-shadow: 0 0 0 0 transparent;
+            }
+            45% {
+                background: #3a2929;
+                border-color: #d18b8b;
+                box-shadow: 0 0 8px 2px #d18b8b66;
+            }
+        }
+
+        @keyframes card-destroyed {
+            to {
+                opacity: 0;
+                transform: translateY(-8px) scale(0.92) rotate(2deg);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card-anim--played,
+            .card-anim--drawn,
+            .card-anim--power-up,
+            .card-anim--power-down,
+            .card-anim--destroyed {
+                animation-duration: 1ms;
+            }
+
+            .roll-result--show {
+                animation-duration: 1ms;
+            }
+
+            .roll-result--show.roll-result--success,
+            .roll-result--show.roll-result--failure {
+                animation-duration: 1ms;
+            }
         }
         /* #endregion */
 

@@ -4,9 +4,12 @@
 
 let nextInstanceId = 1;
 let state = null;
+const rollResultQueue = [];
+let isShowingRollResult = false;
 
 const STARTING_HAND_SIZE = 3;
 const MAX_TURNS = 10;
+const CARD_REVEAL_DELAY = 400;
 
 // ==================================================
 // HTML REFERENCES
@@ -26,6 +29,7 @@ const elements = {
     enemyHandCount: document.getElementById("enemy-hand-count"),
 
     message: document.getElementById("message"),
+    rollResult: document.getElementById("roll-result"),
 
     playerScore: document.getElementById("player-score"),
     enemyScore: document.getElementById("enemy-score"),
@@ -57,6 +61,7 @@ function createCardInstance(definition, owner, zone = "deck") {
         basePower: definition.power,
         powerModifier: 0,
         powerBoost: 0,
+        animations: [],
         quote: definition.quote ? definition.quote : "",
         description: definition.description ? definition.description : "No description.",
         effects: (definition.effects || []).map(effect => ({ ...effect })),
@@ -90,11 +95,27 @@ function createDeck(owner) {
     );
 }
 
+function markCardAnimation(card, animation) {
+    if (!card.animations.includes(animation)) {
+        card.animations.push(animation);
+    }
+}
+
+function markCardPowerChange(card, change) {
+    if (change === 0) return;
+
+    card.animations = card.animations.filter(
+        animation => animation !== "power-up" && animation !== "power-down"
+    );
+    markCardAnimation(card, change > 0 ? "power-up" : "power-down");
+}
+
 function createSide(name) {
     const side = {
         name,
         deck: [],
         hand: [],
+        pendingCards: [],
         activeCards: [],
         destroyedCards: [],
         energy: 0
@@ -154,6 +175,43 @@ function log(message) {
         state.log.shift();
     }
 
+}
+
+function showRollResult(result, sides, sourceName, successful) {
+    rollResultQueue.push({ result, sides, sourceName, successful });
+
+    if (!isShowingRollResult) {
+        showNextRollResult();
+    }
+}
+
+function showNextRollResult() {
+    const roll = rollResultQueue.shift();
+    if (!roll) {
+        isShowingRollResult = false;
+        elements.rollResult.hidden = true;
+        elements.rollResult.classList.remove("roll-result--show");
+        return;
+    }
+
+    isShowingRollResult = true;
+    elements.rollResult.textContent =
+        `${roll.sourceName}: d${roll.sides} — ${roll.result}`;
+    elements.rollResult.hidden = false;
+    elements.rollResult.classList.remove(
+        "roll-result--show",
+        "roll-result--success",
+        "roll-result--failure"
+    );
+    void elements.rollResult.offsetWidth;
+    elements.rollResult.classList.add(
+        roll.successful ? "roll-result--success" : "roll-result--failure"
+    );
+    elements.rollResult.classList.add("roll-result--show");
+
+    setTimeout(() => {
+        showNextRollResult();
+    }, 1100);
 }
 
 
@@ -224,7 +282,7 @@ function createBattle() {
 
     runActiveTrigger("on_turn_start");
 
-    setMessage("Turn 1: You have 1 energy. Select a card to play.");
+    setMessage("Turn 1: You have 1 energy. Select cards to play.");
 
 
     elements.gameArea.classList.remove("hidden");
@@ -263,30 +321,14 @@ function playCard(owner, handIndex) {
     // Pay energy cost.
     owner.energy -= card.cost;
 
-    moveTarget(card, "active", "play");
-
-    state.playOrder.push({
-        card,
-        owner
-    });
-
-    if (owner === state.player) {
-        state.stats.playerCardsPlayed++;
-    } else {
-        state.stats.enemyCardsPlayed++;
+    if (!moveTarget(card, "pending", "queue")) {
+        owner.energy += card.cost;
+        return false;
     }
 
-    state.stats.totalCardsPlayed++;
-
-
     log(
-        `${owner.name} played ${card.name} (cost ${card.cost}, power ${card.basePower}).`
+        `${owner.name} committed ${card.name} (cost ${card.cost}, power ${card.basePower}).`
     );
-
-
-    // Notify other active cards that a card was played.
-    notifyCardPlayed(card, owner);
-
 
     return true;
 
@@ -393,12 +435,60 @@ function enemyTurn() {
     }
 
     
+    revealPendingCards();
+}
+
+function revealPendingCards() {
+    const resolvingState = state;
+    const playerPower = getTotalPower(state.player);
+    const enemyPower = getTotalPower(state.enemy);
+    const firstSide = playerPower >= enemyPower ? state.player : state.enemy;
+    const secondSide = firstSide === state.player ? state.enemy : state.player;
+    const revealQueue = [
+        ...firstSide.pendingCards.map(card => ({ card, owner: firstSide })),
+        ...secondSide.pendingCards.map(card => ({ card, owner: secondSide }))
+    ];
+
+    state.phase = "resolving";
+    setMessage(`${firstSide.name} is leading and reveals cards first.`);
+    render();
+
+    function revealNextCard(index) {
+        if (state !== resolvingState || state.status !== "playing") return;
+
+        if (index >= revealQueue.length) {
+            finishTurnResolution();
+            return;
+        }
+
+        const { card, owner } = revealQueue[index];
+        if (moveTarget(card, "active", "play")) {
+            state.playOrder.push({ card, owner });
+
+            if (owner === state.player) {
+                state.stats.playerCardsPlayed++;
+            } else {
+                state.stats.enemyCardsPlayed++;
+            }
+            state.stats.totalCardsPlayed++;
+
+            log(
+                `${owner.name} revealed ${card.name} (cost ${card.cost}, power ${card.basePower}).`
+            );
+            notifyCardPlayed(card, owner);
+        }
+
+        render();
+        setTimeout(() => revealNextCard(index + 1), CARD_REVEAL_DELAY);
+    }
+
+    revealNextCard(0);
+}
+
+function finishTurnResolution() {
     log("Opponent ended its turn.");
 
-
-    // Effects that happen at the end of the round.
     runActiveTrigger("on_turn_end");
-
 
     // Check whether the battle is over.
     if (state.turn >= state.maxTurns) {
@@ -433,7 +523,7 @@ function enemyTurn() {
 
 
     setMessage(
-        `Turn ${state.turn}: You have ${state.player.energy} energy. Select a card to play.`
+        `Turn ${state.turn}: You have ${state.player.energy} energy. Select cards to play.`
     );
 
 
@@ -457,7 +547,7 @@ function endPlayerTurn() {
 
     state.phase = "enemy";
 
-    setMessage("Opponent's turn...");
+    setMessage("Opponent is choosing cards...");
 
     log("You ended your turn.");
 
@@ -549,10 +639,22 @@ function escapeHtml(value) {
 function cardMarkup(card, owner, options = {}) {
 
     const power = getPower(card, owner);
+    if (card.lastRenderedPower !== undefined) {
+        card.animations = card.animations.filter(
+            animation => animation !== "power-up" && animation !== "power-down"
+        );
+        markCardPowerChange(card, power - card.lastRenderedPower);
+    }
+    card.lastRenderedPower = power;
+
+    const animations = card.animations
+        .map(animation => `card-anim--${animation}`)
+        .join(" ");
+    card.animations.length = 0;
 
     const cardClass = options.playable
-        ? "card playable"
-        : "card";
+        ? `card playable ${animations}`
+        : `card ${animations}`;
 
 
     const disabled = options.disabled
@@ -620,7 +722,12 @@ function cardMarkup(card, owner, options = {}) {
 
 function renderBoard(owner, container) {
 
-    if (owner.activeCards.length === 0) {
+    const cardsToRender = [
+        ...owner.activeCards,
+        ...owner.destroyedCards.filter(card => card.destroying)
+    ];
+
+    if (cardsToRender.length === 0) {
 
         container.innerHTML = `
             <p class="empty-state">
@@ -633,7 +740,7 @@ function renderBoard(owner, container) {
     }
 
 
-    container.innerHTML = owner.activeCards
+    container.innerHTML = cardsToRender
 
         .map(card => cardMarkup(card, owner))
 
@@ -764,11 +871,12 @@ function render() {
 
             ? "The battle is over."
 
-            : state.phase === "player"
+            : state.phase === "resolving"
+                ? "Cards are being revealed..."
 
-                ? "Select an affordable card to play."
-
-                : "Waiting for the opponent...";
+                : state.phase === "player"
+                    ? `Select cards to play. ${state.player.pendingCards.length} committed.`
+                    : "Waiting for the opponent...";
 
 
     renderBoard(state.player, elements.playerBoard);
@@ -839,7 +947,7 @@ elements.playerHand.addEventListener(
         if (playCard(state.player, index)) {
 
             setMessage(
-                `You played a card. You have ${state.player.energy} energy remaining.`
+                `Card committed. You have ${state.player.energy} energy remaining.`
             );
 
             render();

@@ -67,6 +67,8 @@
             Start a battle to begin.
         </div>
 
+        <div id="roll-result" class="roll-result" role="status" aria-live="polite" hidden></div>
+
 
         <!-- BATTLE BOARDS -->
 
@@ -160,6 +162,12 @@
                 </p>
 
                 <p>
+                    Your opponent chooses cards at the same time.
+                    Once both sides have chosen, the leading side reveals first
+                    and card effects resolve as cards are revealed.
+                </p>
+
+                <p>
                     Cards remain on the board until destroyed.
                 </p>
 
@@ -182,6 +190,7 @@
 <script src="cards.js"></script>
 <script src="game.js"></script>
 <script src="targeting.js"></script>
+<script src="roll.js"></script>
 <script src="effects.js"></script>
 
 </body>

@@ -1,6 +1,8 @@
 // ==================================================
 // POWER CALCULATION
 // ==================================================
+const powerCalculationStack = new Set();
+
 function getScaleCount(effect, card, owner) {
     switch (effect.scaleType) {
         case "target_count": {
@@ -17,22 +19,23 @@ function getScaleCount(effect, card, owner) {
             ).length;
         }
         case "target_power": {
+            const targetConfig = effect.excludeSelf
+                ? {
+                    ...effect.countTargets,
+                    excludeInstanceId: card.instanceId
+                }
+                : effect.countTargets;
             const targets = selectTargets(
-                effect.countTargets,
+                targetConfig,
                 {
                     owner,
                     opponent: getOpponent(owner)
                 }
             );
 
-            const filteredTargets = targets.filter(target =>
-                !effect.excludeSelf ||
-                target.instanceId !== card.instanceId
-            );
-
-            return filteredTargets.reduce(
+            return targets.reduce(
                 (total, target) =>
-                    total + getBaseCalculatedPower(target),
+                    total + getPower(target, target.owner),
                 0
             );
         }
@@ -59,30 +62,38 @@ function getScaleCount(effect, card, owner) {
 
 function getBaseCalculatedPower(card) {
     let power = card.basePower + card.powerModifier;
-
-    if (hasProtection(card, "power_protection")) {
-        return Math.max(card.basePower, power);
-    }
-
     power += card.powerBoost;
 
     return Math.max(0, power);
 }
 
 function getPower(card, owner) {
-    let power = getBaseCalculatedPower(card);
-
-    for (const effect of card.effects) {
-        if (
-            effect.trigger === "ongoing" &&
-            effect.type === "scale_power"
-        ) {
-            const count = getScaleCount(effect, card, owner);
-            power += effect.amount * count;
-        }
+    if (powerCalculationStack.has(card.instanceId)) {
+        return Math.max(
+            0,
+            card.basePower + card.powerModifier + card.powerBoost
+        );
     }
 
-    return power;
+    powerCalculationStack.add(card.instanceId);
+
+    try {
+        let power = getBaseCalculatedPower(card);
+
+        for (const effect of card.effects) {
+            if (
+                effect.trigger === "ongoing" &&
+                effect.type === "scale_power"
+            ) {
+                const count = getScaleCount(effect, card, owner);
+                power += effect.amount * count;
+            }
+        }
+
+        return power;
+    } finally {
+        powerCalculationStack.delete(card.instanceId);
+    }
 }
 
 function getTotalPower(owner) {
@@ -128,7 +139,43 @@ function hasProtection(card, protectionType) {
 }
 
 function isProtectedFromReduction(card) {
-    return hasProtection(card, "power_protection");
+    for (const protectionSource of card.owner.activeCards) {
+        for (const effect of protectionSource.effects) {
+            if (
+                effect.trigger !== "ongoing" ||
+                effect.type !== "power_protection"
+            ) {
+                continue;
+            }
+
+            const protectedCards = selectTargets(
+                effect.target,
+                {
+                    owner: card.owner,
+                    opponent: getOpponent(card.owner)
+                }
+            );
+
+            if (!protectedCards.includes(card)) continue;
+
+            const chance = effect.chance ?? 100;
+            if (!Number.isFinite(chance) || chance < 0 || chance > 100) {
+                console.warn("Invalid power protection chance:", chance);
+                continue;
+            }
+
+            const result = rollDie(100);
+            const protectedByRoll = result <= chance;
+            showRollResult(result, 100, protectionSource.name, protectedByRoll);
+            log(
+                `${protectionSource.name} rolled ${result} on a d100 for ${card.name}'s power protection.`
+            );
+
+            if (protectedByRoll) return true;
+        }
+    }
+
+    return false;
 }
 
 function isProtectedFromDestruction(card) {
@@ -201,7 +248,9 @@ function effectDrawCards(effect, sourceCard, context) {
 
 function effectReducePower(effect, sourceCard, context) {
 
-    const targets = selectTargets(effect.target, context);
+    const targets = selectTargets(effect.target, context).filter(
+        target => !effect.excludeSelf || target.instanceId !== sourceCard.instanceId
+    );
 
     for (const target of targets) {
 
@@ -218,6 +267,9 @@ function effectReducePower(effect, sourceCard, context) {
         );
 
         target.powerModifier -= amount;
+        if (amount > 0) {
+            markCardPowerChange(target, -amount);
+        }
 
         log(`${target.name} lost ${amount} power because of ${sourceCard.name}.`);
     }
@@ -250,6 +302,10 @@ function effectTransferPower(effect, sourceCard, context) {
 
     target.powerModifier -= amount;
     sourceCard.powerModifier += amount;
+    if (amount > 0) {
+        markCardPowerChange(target, -amount);
+        markCardPowerChange(sourceCard, amount);
+    }
 
     log(`${sourceCard.name} stole ${amount} power from ${target.name}.`);
 }
@@ -313,6 +369,7 @@ function effectHealPower(effect, sourceCard, context) {
         }
 
         target.powerModifier += healed;
+        markCardPowerChange(target, healed);
 
         log(`${target.name} recovered ${healed} power.`);
     }
@@ -403,14 +460,16 @@ function effectSummonCards(effect, sourceCard, context) {
 
 function effectAddPower(effect, sourceCard, context) {
 
-    const targets = selectTargets(
-        effect.target,
-        context
-    );
+    const targets = effect.target === "self"
+        ? [sourceCard]
+        : selectTargets(effect.target, context);
 
     for (const target of targets) {
 
         target.powerModifier += effect.amount;
+        if (effect.amount !== 0) {
+            markCardPowerChange(target, effect.amount);
+        }
 
         log(`${target.name} gained ${effect.amount} power.`);
 
@@ -435,11 +494,30 @@ function effectBoostPower(effect, sourceCard, context) {
         }
 
         target.powerModifier += effect.amount;
+        if (effect.amount !== 0) {
+            markCardPowerChange(target, effect.amount);
+        }
 
         log(`${target.name} gained ${effect.amount} temporary power.`);
 
     }
 
+}
+
+function effectMultiple(effect, sourceCard, context) {
+    if (!Array.isArray(effect.effects)) {
+        console.warn("Multiple effect requires an effects array.");
+        return;
+    }
+
+    for (const nestedEffect of effect.effects) {
+        if (
+            nestedEffect &&
+            effectConditionMet(nestedEffect.condition, sourceCard, context)
+        ) {
+            runEffect(nestedEffect, sourceCard, context);
+        }
+    }
 }
 
 
@@ -457,7 +535,8 @@ const EFFECT_HANDLERS = {
     add_cards: effectAddCards,
     summon_cards: effectSummonCards,
     add_power: effectAddPower,
-    boost_power: effectBoostPower
+    boost_power: effectBoostPower,
+    multiple: effectMultiple
 };
 
 
@@ -478,6 +557,65 @@ function runEffect(effect, sourceCard, context) {
 
 }
 
+function compareConditionValues(actual, operator, expected) {
+    if (!Number.isFinite(actual) || !Number.isFinite(expected)) {
+        console.warn("Effect condition values must be finite numbers.");
+        return false;
+    }
+
+    switch (operator) {
+        case "gt":
+            return actual > expected;
+        case "gte":
+            return actual >= expected;
+        case "lt":
+            return actual < expected;
+        case "lte":
+            return actual <= expected;
+        case "eq":
+            return actual === expected;
+        case "neq":
+            return actual !== expected;
+        default:
+            console.warn("Unknown effect condition operator:", operator);
+            return false;
+    }
+}
+
+function effectConditionMet(condition, sourceCard, context) {
+    if (!condition) return true;
+
+    switch (condition.type) {
+        case "unspent_energy":
+            return compareConditionValues(
+                context.owner.energy,
+                condition.operator || "gt",
+                condition.value ?? 0
+            );
+        case "roll": {
+            const sides = condition.sides ?? 20;
+            if (!Number.isInteger(sides) || sides < 2) {
+                console.warn("Invalid die size for effect condition:", sides);
+                return false;
+            }
+
+            const result = rollDie(sides);
+            const conditionMet = compareConditionValues(
+                result,
+                condition.operator || "gt",
+                condition.value
+            );
+            showRollResult(result, sides, sourceCard.name, conditionMet);
+            log(`${sourceCard.name} rolled ${result} on a d${sides}.`);
+
+            return conditionMet;
+        }
+        default:
+            console.warn("Unknown effect condition:", condition.type);
+            return false;
+    }
+}
+
 
 
 // ==================================================
@@ -488,7 +626,10 @@ function runCardEffects(card, trigger, context) {
 
     for (const effect of card.effects) {
 
-        if (effect.trigger === trigger) {
+        if (
+            effect.trigger === trigger &&
+            effectConditionMet(effect.condition, card, context)
+        ) {
 
             runEffect(effect, card, context);
 

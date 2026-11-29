@@ -1,6 +1,7 @@
 function getTargetCollection(card) {
     const collections = {
         hand: card.owner.hand,
+        pending: card.owner.pendingCards,
         active: card.owner.activeCards,
         deck: card.owner.deck,
         destroyed: card.owner.destroyedCards
@@ -40,6 +41,7 @@ function moveTarget(card, destination, reason = null) {
 
     const destinations = {
         hand: card.owner.hand,
+        pending: card.owner.pendingCards,
         active: card.owner.activeCards,
         deck: card.owner.deck,
         destroyed: card.owner.destroyedCards
@@ -61,6 +63,7 @@ function moveTarget(card, destination, reason = null) {
     if (index === -1) return false;
 
     // Move card.
+    const sourceZone = card.zone;
     const [movedCard] = sourceCollection.splice(index, 1);
 
     destinationCollection.push(movedCard);
@@ -77,7 +80,28 @@ function moveTarget(card, destination, reason = null) {
 
     // Trigger destination-related effects.
     if (destination === "hand" && reason === "draw") {
+        markCardAnimation(movedCard, "drawn");
         runCardEffects(movedCard, "on_draw", context);
+    }
+
+    if (destination === "active" && reason === "play") {
+        markCardAnimation(movedCard, "played");
+    }
+
+    if (
+        sourceZone === "active" &&
+        destination === "destroyed" &&
+        reason === "destroy"
+    ) {
+        movedCard.destroying = true;
+        markCardAnimation(movedCard, "destroyed");
+
+        setTimeout(() => {
+            movedCard.destroying = false;
+            if (state?.player === movedCard.owner || state?.enemy === movedCard.owner) {
+                render();
+            }
+        }, 500);
     }
 
     if (destination === "active" && reason === "play") {
@@ -98,7 +122,8 @@ function selectTargets(config, context) {
         owner: ownerSelector = "enemy",
         zones = ["active"],
         selection = "random",
-        count = 1
+        count = 1,
+        excludeInstanceId
     } = config;
 
     // ==============================================
@@ -165,6 +190,10 @@ function selectTargets(config, context) {
             }
 
             for (const card of zoneCards) {
+
+                if (card.instanceId === excludeInstanceId) {
+                    continue;
+                }
 
                 candidates.push(card);
 
