@@ -110,57 +110,31 @@ function getTotalPower(owner) {
 // PROTECTION CHECKS
 // ==================================================
 
-function hasProtection(card, protectionType) {
-    const protectionEffects = []
-    
-    card.owner.activeCards.forEach(activeCard => {
-        protectionEffects.push(...activeCard.effects.filter(effect =>
-        effect.trigger === "ongoing" &&
-        effect.type === protectionType));
-    });
-
-    for (const effect of protectionEffects) {
-
-        const protectedCards = selectTargets(
-            effect.target,
-            {
-                owner: card.owner,
-                opponent: getOpponent(card.owner)
-            }
-        );
-
-        if (protectedCards.includes(card)) {
-            return true;
-        }
-
-    }
-
-    return false;
-}
-
-function isProtectedFromReduction(card) {
+function isProtectedByEffect(card, protectionType) {
     for (const protectionSource of card.owner.activeCards) {
         for (const effect of protectionSource.effects) {
             if (
                 effect.trigger !== "ongoing" ||
-                effect.type !== "power_protection"
+                effect.type !== protectionType
             ) {
                 continue;
             }
 
-            const protectedCards = selectTargets(
-                effect.target,
-                {
+            const protectedCards = effect.target === "self"
+                ? [protectionSource]
+                : selectTargets(effect.target, {
                     owner: card.owner,
                     opponent: getOpponent(card.owner)
-                }
-            );
+                }).filter(target =>
+                    !effect.excludeSelf ||
+                    target.instanceId !== protectionSource.instanceId
+                );
 
             if (!protectedCards.includes(card)) continue;
 
             const chance = effect.chance ?? 100;
             if (!Number.isFinite(chance) || chance < 0 || chance > 100) {
-                console.warn("Invalid power protection chance:", chance);
+                console.warn(`Invalid ${protectionType} chance:`, chance);
                 continue;
             }
 
@@ -168,7 +142,7 @@ function isProtectedFromReduction(card) {
             const protectedByRoll = result <= chance;
             showRollResult(result, 100, protectionSource.name, protectedByRoll);
             log(
-                `${protectionSource.name} rolled ${result} on a d100 for ${card.name}'s power protection.`
+                `${protectionSource.name} rolled ${result} on a d100 for ${card.name}'s ${protectionType.replace("_", " ")}.`
             );
 
             if (protectedByRoll) return true;
@@ -178,8 +152,12 @@ function isProtectedFromReduction(card) {
     return false;
 }
 
+function isProtectedFromReduction(card) {
+    return isProtectedByEffect(card, "power_protection");
+}
+
 function isProtectedFromDestruction(card) {
-    return hasProtection(card, "destruction_protection");
+    return isProtectedByEffect(card, "destruction_protection");
 }
 
 
@@ -228,6 +206,25 @@ function removeActiveCard(owner, target) {
 // EFFECT HANDLERS
 // ==================================================
 
+function resolveEffectAmount(effect, context) {
+    if (Number.isFinite(effect.amount)) {
+        return effect.amount;
+    }
+
+    if (effect.amount?.type === "target_count" && effect.amount.target) {
+        return selectTargets(
+            {
+                ...effect.amount.target,
+                selection: "all"
+            },
+            context
+        ).length;
+    }
+
+    console.warn("Invalid effect amount:", effect.amount);
+    return null;
+}
+
 
 // ------------------------------------------
 // DRAW CARDS
@@ -236,8 +233,10 @@ function removeActiveCard(owner, target) {
 function effectDrawCards(effect, sourceCard, context) {
 
     const { owner } = context;
+    const amount = resolveEffectAmount(effect, context);
+    if (amount === null) return;
 
-    drawCards(owner, effect.amount);
+    drawCards(owner, amount);
 
 }
 
@@ -247,6 +246,8 @@ function effectDrawCards(effect, sourceCard, context) {
 // ------------------------------------------
 
 function effectReducePower(effect, sourceCard, context) {
+    const amount = resolveEffectAmount(effect, context);
+    if (amount === null) return;
 
     const targets = selectTargets(effect.target, context).filter(
         target => !effect.excludeSelf || target.instanceId !== sourceCard.instanceId
@@ -261,17 +262,17 @@ function effectReducePower(effect, sourceCard, context) {
             log(`${target.name} does not have power reduction protection.`)
         }
 
-        const amount = Math.min(
-            effect.amount,
+        const reducedAmount = Math.min(
+            amount,
             getPower(target, target.owner)
         );
 
-        target.powerModifier -= amount;
-        if (amount > 0) {
-            markCardPowerChange(target, -amount);
+        target.powerModifier -= reducedAmount;
+        if (reducedAmount > 0) {
+            markCardPowerChange(target, -reducedAmount);
         }
 
-        log(`${target.name} lost ${amount} power because of ${sourceCard.name}.`);
+        log(`${target.name} lost ${reducedAmount} power because of ${sourceCard.name}.`);
     }
 }
 
@@ -280,6 +281,8 @@ function effectReducePower(effect, sourceCard, context) {
 // ------------------------------------------
 
 function effectTransferPower(effect, sourceCard, context) {
+    const effectAmount = resolveEffectAmount(effect, context);
+    if (effectAmount === null) return;
 
     const targets = selectTargets(effect.target, context);
 
@@ -296,7 +299,7 @@ function effectTransferPower(effect, sourceCard, context) {
     }
 
     const amount = Math.min(
-        effect.amount,
+        effectAmount,
         getPower(target, target.owner)
     );
 
@@ -346,6 +349,8 @@ function effectDestroyCard(effect, sourceCard, context) {
 // ------------------------------------------
 
 function effectHealPower(effect, sourceCard, context) {
+    const amount = resolveEffectAmount(effect, context);
+    if (amount === null) return;
 
     const targets = selectTargets(effect.target, context);
 
@@ -359,7 +364,7 @@ function effectHealPower(effect, sourceCard, context) {
         );
 
         const healed = Math.min(
-            effect.amount,
+            amount,
             missingPower
         );
 
@@ -459,6 +464,8 @@ function effectSummonCards(effect, sourceCard, context) {
 }
 
 function effectAddPower(effect, sourceCard, context) {
+    const amount = resolveEffectAmount(effect, context);
+    if (amount === null) return;
 
     const targets = effect.target === "self"
         ? [sourceCard]
@@ -466,18 +473,20 @@ function effectAddPower(effect, sourceCard, context) {
 
     for (const target of targets) {
 
-        target.powerModifier += effect.amount;
-        if (effect.amount !== 0) {
-            markCardPowerChange(target, effect.amount);
+        target.powerModifier += amount;
+        if (amount !== 0) {
+            markCardPowerChange(target, amount);
         }
 
-        log(`${target.name} gained ${effect.amount} power.`);
+        log(`${target.name} gained ${amount} power.`);
 
     }
 
 }
 
 function effectBoostPower(effect, sourceCard, context) {
+    const amount = resolveEffectAmount(effect, context);
+    if (amount === null) return;
 
     const targets = selectTargets(
         effect.target,
@@ -493,12 +502,12 @@ function effectBoostPower(effect, sourceCard, context) {
             continue;
         }
 
-        target.powerModifier += effect.amount;
-        if (effect.amount !== 0) {
-            markCardPowerChange(target, effect.amount);
+        target.powerModifier += amount;
+        if (amount !== 0) {
+            markCardPowerChange(target, amount);
         }
 
-        log(`${target.name} gained ${effect.amount} temporary power.`);
+        log(`${target.name} gained ${amount} temporary power.`);
 
     }
 
@@ -557,37 +566,12 @@ function runEffect(effect, sourceCard, context) {
 
 }
 
-function compareConditionValues(actual, operator, expected) {
-    if (!Number.isFinite(actual) || !Number.isFinite(expected)) {
-        console.warn("Effect condition values must be finite numbers.");
-        return false;
-    }
-
-    switch (operator) {
-        case "gt":
-            return actual > expected;
-        case "gte":
-            return actual >= expected;
-        case "lt":
-            return actual < expected;
-        case "lte":
-            return actual <= expected;
-        case "eq":
-            return actual === expected;
-        case "neq":
-            return actual !== expected;
-        default:
-            console.warn("Unknown effect condition operator:", operator);
-            return false;
-    }
-}
-
 function effectConditionMet(condition, sourceCard, context) {
     if (!condition) return true;
 
     switch (condition.type) {
         case "unspent_energy":
-            return compareConditionValues(
+            return compareNumericValues(
                 context.owner.energy,
                 condition.operator || "gt",
                 condition.value ?? 0
@@ -600,7 +584,7 @@ function effectConditionMet(condition, sourceCard, context) {
             }
 
             const result = rollDie(sides);
-            const conditionMet = compareConditionValues(
+            const conditionMet = compareNumericValues(
                 result,
                 condition.operator || "gt",
                 condition.value

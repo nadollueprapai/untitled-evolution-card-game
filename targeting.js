@@ -115,6 +115,67 @@ function moveTarget(card, destination, reason = null) {
     return true;
 }
 
+function compareNumericValues(actual, operator, expected) {
+    if (!Number.isFinite(actual) || !Number.isFinite(expected)) {
+        console.warn("Comparison values must be finite numbers.");
+        return false;
+    }
+
+    switch (operator) {
+        case "gt":
+            return actual > expected;
+        case "gte":
+            return actual >= expected;
+        case "lt":
+            return actual < expected;
+        case "lte":
+            return actual <= expected;
+        case "eq":
+            return actual === expected;
+        case "neq":
+            return actual !== expected;
+        default:
+            console.warn("Unknown comparison operator:", operator);
+            return false;
+    }
+}
+
+function targetMatchesFilter(card, filter) {
+    if (!filter || typeof filter !== "object" || Array.isArray(filter)) {
+        console.warn("Invalid target filter:", filter);
+        return false;
+    }
+
+    if (filter.operator === "and" || filter.operator === "or") {
+        if (!Array.isArray(filter.conditions) || filter.conditions.length === 0) {
+            console.warn("Logical target filters require conditions.");
+            return false;
+        }
+
+        const matches = filter.conditions.map(condition =>
+            targetMatchesFilter(card, condition)
+        );
+
+        return filter.operator === "and"
+            ? matches.every(Boolean)
+            : matches.some(Boolean);
+    }
+
+    if (
+        typeof filter.property !== "string" ||
+        !Object.prototype.hasOwnProperty.call(card, filter.property)
+    ) {
+        console.warn("Unknown target filter property:", filter.property);
+        return false;
+    }
+
+    return compareNumericValues(
+        card[filter.property],
+        filter.operator,
+        filter.value
+    );
+}
+
 function selectTargets(config, context) {
     const { owner, opponent } = context;
 
@@ -123,7 +184,8 @@ function selectTargets(config, context) {
         zones = ["active"],
         selection = "random",
         count = 1,
-        excludeInstanceId
+        excludeInstanceId,
+        filter
     } = config;
 
     // ==============================================
@@ -204,12 +266,16 @@ function selectTargets(config, context) {
     }
 
 
+    const filteredCandidates = filter
+        ? candidates.filter(card => targetMatchesFilter(card, filter))
+        : candidates;
+
     // ==============================================
     // HANDLE SELECTION
     // ==============================================
 
     if (selection === "all") {
-        return candidates;
+        return filteredCandidates;
     }
 
     const targetCount = Math.max(
@@ -242,7 +308,7 @@ function selectTargets(config, context) {
 
 
     if (selection === "random") {
-        return selectRandom(candidates, targetCount);
+        return selectRandom(filteredCandidates, targetCount);
     }
 
 
@@ -257,7 +323,7 @@ function selectTargets(config, context) {
 
         const groups = new Map();
 
-        for (const candidate of candidates) {
+        for (const candidate of filteredCandidates) {
 
             const power = getPower(
                 candidate,
@@ -309,13 +375,15 @@ function selectTargets(config, context) {
     }
 
     if (selection === "top") {
-        return [candidates.slice(0, targetCount).at(0)];
+        const target = filteredCandidates.slice(0, targetCount).at(0);
+        return target ? [target] : [];
 
     }
 
     else if (selection === "bottom") {
 
-        return [candidates.slice(-targetCount).reverse().at(0)];
+        const target = filteredCandidates.slice(-targetCount).reverse().at(0);
+        return target ? [target] : [];
 
     }
 

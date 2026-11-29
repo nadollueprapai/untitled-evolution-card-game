@@ -135,11 +135,56 @@ const CARDS = {
         ]
     },
 
+    osteoderms: {
+        id: "osteoderms",
+        name: "Osteoderms",
+        cost: 2,
+        power: 3,
+        quote: "",
+        description: "Your other cards in play have a 10% chance to resist destruction.",
+        effects: [
+            {
+                trigger: "ongoing",
+                type: "destruction_protection",
+                chance: 10,
+                excludeSelf: true,
+                target: {
+                    owner: "self",
+                    zones: ["active"],
+                    selection: "all"
+                }
+            }
+        ]
+    },
+
+    carapace: {
+        id: "carapace",
+        name: "Carapace",
+        cost: 4,
+        power: 4,
+        quote: "",
+        description: "Your other cards in play have a 50% chance to resist destruction.",
+        effects: [
+            {
+                trigger: "ongoing",
+                type: "destruction_protection",
+                chance: 50,
+                excludeSelf: true,
+                target: {
+                    owner: "self",
+                    zones: ["active"],
+                    selection: "all"
+                }
+            }
+        ]
+    },
+
     regeneration: {
         id: "regeneration",
         name: "Regeneration",
         cost: 5,
         power: 3,
+        quote: "",
         description: "End of turn: Restore 1 lost power to all your cards in play.",
 
         effects: [
@@ -161,6 +206,7 @@ const CARDS = {
         name: "Cooker",
         cost: 2,
         power: 1,
+        quote: "",
         description: "End of turn: Reduce your opponent's cards power by 1.",
 
         effects: [
@@ -177,11 +223,54 @@ const CARDS = {
         ]
     },
 
+    murmuration: {
+        id: "murmuration",
+        name: "Murmuration",
+        cost: 3,
+        power: 2,
+        quote: "We came to buy the latest release.",
+        description: "End of turn: Give all your cards in play power equal to the number of cards in your hand that cost 4 or more or have 3 or more base power.",
+        effects: [
+            {
+                trigger: "on_turn_end",
+                type: "add_power",
+                amount: {
+                    type: "target_count",
+                    target: {
+                        owner: "self",
+                        zones: ["hand"],
+                        filter: {
+                            operator: "or",
+                            conditions: [
+                                {
+                                    property: "cost",
+                                    operator: "gte",
+                                    value: 4
+                                },
+                                {
+                                    property: "basePower",
+                                    operator: "gte",
+                                    value: 3
+                                }
+                            ]
+                        }
+                    }
+                },
+                target: {
+                    owner: "self",
+                    zones: ["active"],
+                    selection: "all"
+                }
+            }
+        ]
+    },
+
     venom: {
         id: "venom",
         name: "Venom",
         cost: 2,
         power: 3,
+        quote: "",
         description: "On play: Reduce the highest enemy card's power by 2.",
 
         effects: [
@@ -204,6 +293,7 @@ const CARDS = {
         name: "Thagomizer",
         cost: 3,
         power: 4,
+        quote: "",
         description: "On play: Steal 2 power from the highest enemy card.",
 
         effects: [
@@ -226,6 +316,7 @@ const CARDS = {
         name: "Intestines",
         cost: 1,
         power: 0,
+        quote: "",
         description: "Ongoing: Gain 1 power for each other card you played.",
 
         effects: [
@@ -249,6 +340,7 @@ const CARDS = {
         name: "Metallic",
         cost: 3,
         power: 4,
+        quote: "",
         description: "This card cannot be destroyed.",
 
         effects: [
@@ -260,16 +352,24 @@ const CARDS = {
         ]
     },
 
-    parasite: {
-        id: "parasite",
-        name: "Parasite",
+    catapult: {
+        id: "catapult",
+        name: "Catapult",
         cost: 4,
         power: 3,
-        description: "On play: Destroy a random unprotected enemy card.",
+        quote: "",
+        description: "End of turn: Roll a d20. On a roll of 15 or higher, destroy a random enemy card.",
 
         effects: [
             {
-                trigger: "on_play",
+                trigger: "on_turn_end",
+                type: "condition",
+                condition: {
+                    type: "roll",
+                    sides: 20,
+                    operator: "gte",
+                    value: 15
+                },
                 type: "destroy_card",
                 target: {
                     owner: "enemy",
@@ -304,6 +404,7 @@ const CARDS = {
         name: "Adaptive Brain",
         cost: 4,
         power: 4,
+        quote: "",
         description: "On play: Draw 2 cards when played.",
 
         effects: [
@@ -320,6 +421,7 @@ const CARDS = {
         name: "Tubular",
         cost: 1,
         power: 0,
+        quote: "",
         description: "Ongoing: Has power equal to the number of cards in both hands.",
 
         effects: [
@@ -342,6 +444,7 @@ const CARDS = {
         name: "Apex",
         cost: 5,
         power: 0,
+        quote: "",
         description: "Ongoing: Gains 1 power for each card that has been played this game.",
         effects: [
             {
@@ -360,6 +463,7 @@ const CARDS = {
         name: "Mimic",
         cost: 4,
         power: 0,
+        quote: "",
         description: "Ongoing: Has power equal to the highest power of all cards in play.",
         effects: [
             {
@@ -382,7 +486,8 @@ const CARDS = {
         name: "Telescopic",
         cost: 3,
         power: 1,
-        description: "End of turn: If you have unspent energy, reduce 1 random enemy card by 5 power.",
+        quote: "",
+        description: "End of turn: If you have unspent energy, reduce the highest power enemy card by 5 power.",
         effects: [
             {
                 trigger: "on_turn_end",
@@ -392,7 +497,7 @@ const CARDS = {
                 target: {
                     owner: "enemy",
                     zones: ["active"],
-                    selection: "random",
+                    selection: "highest_power",
                     count: 1
                 }
             }
@@ -404,6 +509,7 @@ const CARDS = {
         name: "Looker",
         cost: 2,
         power: 5,
+        quote: "",
         description: "On play: Roll a d20. If you roll higher than 10, draw a card.",
         effects: [
             {
@@ -425,6 +531,7 @@ const CARDS = {
         name: "Cleaver",
         cost: 5,
         power: 7,
+        quote: "",
         description: "On play: Roll a d20. On a roll of 5 or more, reduce a random enemy card's power by 3.",
         effects: [
             {
@@ -536,6 +643,429 @@ const CARDS = {
                         }
                     }
                 ]
+            }
+        ]
+    },
+
+    spherical: {
+        id: "spherical",
+        name: "Spherical",
+        cost: 1,
+        power: 2,
+        quote: ""
+    },
+
+    helical: {
+        id: "helical",
+        name: "Helical",
+        cost: 2,
+        power: 3,
+        quote: ""
+    },
+
+    plush: {
+        id: "plush",
+        name: "Plush",
+        cost: 2,
+        power: 3,
+        quote: ""
+    },
+
+    cacao: {
+        id: "cacao",
+        name: "Cacao",
+        cost: 1,
+        power: 2,
+        quote: ""
+    },
+
+    chocolate: {
+        id: "chocolate",
+        name: "Chocolate",
+        cost: 2,
+        power: 4,
+        quote: ""
+    },
+
+    banana: {
+        id: "banana",
+        name: "Banana",
+        cost: 1,
+        power: 2,
+        quote: ""
+    },
+
+    bovine: {
+        id: "bovine",
+        name: "Bovine",
+        cost: 4,
+        power: 7,
+        quote: ""
+    },
+
+    equestrian: {
+        id: "equestrian",
+        name: "Equestrian",
+        cost: 3,
+        power: 5,
+        quote: ""
+    },
+
+    quadrapedal: {
+        id: "quadrapedal",
+        name: "Quadrapedal",
+        cost: 1,
+        power: 3,
+        quote: ""
+    },
+
+    striped: {
+        id: "striped",
+        name: "Striped",
+        cost: 2,
+        power: 3,
+        quote: ""
+    },
+
+    streamlined: {
+        id: "streamlined",
+        name: "Streamlined",
+        cost: 3,
+        power: 5,
+        quote: ""
+    },
+
+    aerodynamic: {
+        id: "aerodynamic",
+        name: "Aerodynamic",
+        cost: 3,
+        power: 5,
+        quote: ""
+    },
+
+    big: {
+        id: "big",
+        name: "Big",
+        cost: 4,
+        power: 7,
+        quote: ""
+    },
+
+    small: {
+        id: "small",
+        name: "Small",
+        cost: 1,
+        power: 2,
+        quote: ""
+    },
+
+    huge: {
+        id: "huge",
+        name: "Huge",
+        cost: 6,
+        power: 11,
+        quote: ""
+    },
+
+    giant: {
+        id: "giant",
+        name: "Giant",
+        cost: 8,
+        power: 15,
+        quote: ""
+    },
+
+    medium: {
+        id: "medium",
+        name: "Medium",
+        cost: 2,
+        power: 4,
+        quote: ""
+    },
+
+    plastic: {
+        id: "plastic",
+        name: "Plastic",
+        cost: 2,
+        power: 3,
+        quote: ""
+    },
+
+    oily: {
+        id: "oily",
+        name: "Oily",
+        cost: 2,
+        power: 3,
+        quote: ""
+    },
+
+    chewy: {
+        id: "chewy",
+        name: "Chewy",
+        cost: 1,
+        power: 1,
+        quote: "",
+        description: "On play: This card gains 1 power.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "add_power",
+                amount: 1,
+                target: "self"
+            }
+        ]
+    },
+
+    crunchy: {
+        id: "crunchy",
+        name: "Crunchy",
+        cost: 1,
+        power: 1,
+        quote: "",
+        description: "On play: Reduce a random enemy card's power by 1.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "reduce_power",
+                amount: 1,
+                target: {
+                    owner: "enemy",
+                    zones: ["active"],
+                    selection: "random",
+                    count: 1
+                }
+            }
+        ]
+    },
+
+    tender: {
+        id: "tender",
+        name: "Tender",
+        cost: 2,
+        power: 2,
+        quote: "",
+        description: "On play: Restore 1 lost power to your cards in play.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "heal_power",
+                amount: 1,
+                target: {
+                    owner: "self",
+                    zones: ["active"],
+                    selection: "all"
+                }
+            }
+        ]
+    },
+
+    tough: {
+        id: "tough",
+        name: "Tough",
+        cost: 2,
+        power: 2,
+        quote: "",
+        description: "This card has a 25% chance to resist power reduction.",
+        effects: [
+            {
+                trigger: "ongoing",
+                type: "power_protection",
+                chance: 25,
+                target: "self"
+            }
+        ]
+    },
+
+    juicy: {
+        id: "juicy",
+        name: "Juicy",
+        cost: 2,
+        power: 2,
+        quote: "",
+        description: "On play: Draw a card.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "draw_cards",
+                amount: 1
+            }
+        ]
+    },
+
+    bitter: {
+        id: "bitter",
+        name: "Bitter",
+        cost: 2,
+        power: 3,
+        quote: "",
+        description: "On play: Reduce the highest power enemy card by 1.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "reduce_power",
+                amount: 1,
+                target: {
+                    owner: "enemy",
+                    zones: ["active"],
+                    selection: "highest_power",
+                    count: 1
+                }
+            }
+        ]
+    },
+
+    sweet: {
+        id: "sweet",
+        name: "Sweet",
+        cost: 2,
+        power: 1,
+        quote: "",
+        description: "On play: Give all your cards in play 1 power.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "add_power",
+                amount: 1,
+                target: {
+                    owner: "self",
+                    zones: ["active"],
+                    selection: "all"
+                }
+            }
+        ]
+    },
+
+    sour: {
+        id: "sour",
+        name: "Sour",
+        cost: 2,
+        power: 2,
+        quote: "",
+        description: "End of turn: Reduce a random enemy card's power by 1.",
+        effects: [
+            {
+                trigger: "on_turn_end",
+                type: "reduce_power",
+                amount: 1,
+                target: {
+                    owner: "enemy",
+                    zones: ["active"],
+                    selection: "random",
+                    count: 1
+                }
+            }
+        ]
+    },
+
+    salty: {
+        id: "salty",
+        name: "Salty",
+        cost: 2,
+        power: 2,
+        quote: "",
+        description: "When destroyed: Draw a card.",
+        effects: [
+            {
+                trigger: "on_destroy",
+                type: "draw_cards",
+                amount: 1
+            }
+        ]
+    },
+
+    savory: {
+        id: "savory",
+        name: "Savory",
+        cost: 3,
+        power: 2,
+        quote: "",
+        description: "End of turn: Restore 1 lost power to your cards in play.",
+        effects: [
+            {
+                trigger: "on_turn_end",
+                type: "heal_power",
+                amount: 1,
+                target: {
+                    owner: "self",
+                    zones: ["active"],
+                    selection: "all"
+                }
+            }
+        ]
+    },
+
+    spicy: {
+        id: "spicy",
+        name: "Spicy",
+        cost: 3,
+        power: 2,
+        quote: "",
+        description: "On play: Reduce all enemy cards' power by 1.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "reduce_power",
+                amount: 1,
+                target: {
+                    owner: "enemy",
+                    zones: ["active"],
+                    selection: "all"
+                }
+            }
+        ]
+    },
+
+    bland: {
+        id: "bland",
+        name: "Bland",
+        cost: 1,
+        power: 2,
+        quote: "",
+        description: "On play: This card gains 1 power.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "add_power",
+                amount: 1,
+                target: "self"
+            }
+        ]
+    },
+
+    rancid: {
+        id: "rancid",
+        name: "Rancid",
+        cost: 3,
+        power: 3,
+        quote: "",
+        description: "When destroyed: Reduce all enemy cards' power by 1.",
+        effects: [
+            {
+                trigger: "on_destroy",
+                type: "reduce_power",
+                amount: 1,
+                target: {
+                    owner: "enemy",
+                    zones: ["active"],
+                    selection: "all"
+                }
+            }
+        ]
+    },
+
+    fresh: {
+        id: "fresh",
+        name: "Fresh",
+        cost: 2,
+        power: 2,
+        quote: "",
+        description: "When drawn: This card gains 1 power.",
+        effects: [
+            {
+                trigger: "on_draw",
+                type: "add_power",
+                amount: 1,
+                target: "self"
             }
         ]
     },

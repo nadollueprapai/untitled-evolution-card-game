@@ -127,22 +127,24 @@ function createSide(name) {
 }
 
 function drawCards(owner, amount) {
-    const card = selectTargets(
-        {
-            owner: "self",
-            zones: ["deck"],
-            selection: "top",
-            count: 1
-        },
-        {
-            owner,
-            opponent: getOpponent(owner)
-        }
-    )[0];
+    for (let i = 0; i < amount; i++) {
+        const card = selectTargets(
+            {
+                owner: "self",
+                zones: ["deck"],
+                selection: "top",
+                count: 1
+            },
+            {
+                owner,
+                opponent: getOpponent(owner)
+            }
+        )[0];
 
-    if (!card) { return };
+        if (!card) break;
 
-    if (moveTarget(card, "hand", "draw")) {
+        if (!moveTarget(card, "hand", "draw")) break;
+
         if (owner === state.player) {
             state.stats.playerCardsDrawn++;
         } else {
