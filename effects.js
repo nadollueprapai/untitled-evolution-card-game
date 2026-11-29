@@ -221,8 +221,50 @@ function resolveEffectAmount(effect, context) {
         ).length;
     }
 
+    if (effect.amount?.type === "previous_target_power") {
+        const previousEffect = context.previousEffect;
+        const targetPower = previousEffect?.result?.targetPower;
+        const bonus = effect.amount.bonus ?? 0;
+        if (
+            previousEffect?.result?.success === true &&
+            Number.isFinite(targetPower) &&
+            Number.isFinite(bonus)
+        ) {
+            return targetPower + bonus;
+        }
+    }
+
     console.warn("Invalid effect amount:", effect.amount);
     return null;
+}
+
+const powerModifierTriggerStack = new Set();
+
+function changePowerModifier(card, amount) {
+    if (amount === 0) return;
+
+    card.powerModifier += amount;
+    markCardPowerChange(card, amount);
+
+    if (
+        amount < 0 ||
+        card.zone !== "active" ||
+        powerModifierTriggerStack.has(card.instanceId)
+    ) {
+        return;
+    }
+
+    powerModifierTriggerStack.add(card.instanceId);
+    try {
+        runCardEffects(card, "on_power_modifier", {
+            owner: card.owner,
+            opponent: getOpponent(card.owner),
+            sourceCard: card,
+            amount
+        });
+    } finally {
+        powerModifierTriggerStack.delete(card.instanceId);
+    }
 }
 
 
@@ -267,10 +309,7 @@ function effectReducePower(effect, sourceCard, context) {
             getPower(target, target.owner)
         );
 
-        target.powerModifier -= reducedAmount;
-        if (reducedAmount > 0) {
-            markCardPowerChange(target, -reducedAmount);
-        }
+        changePowerModifier(target, -reducedAmount);
 
         log(`${target.name} lost ${reducedAmount} power because of ${sourceCard.name}.`);
     }
@@ -303,13 +342,8 @@ function effectTransferPower(effect, sourceCard, context) {
         getPower(target, target.owner)
     );
 
-    target.powerModifier -= amount;
-    sourceCard.powerModifier += amount;
-    if (amount > 0) {
-        markCardPowerChange(target, -amount);
-        markCardPowerChange(sourceCard, amount);
-    }
-
+    changePowerModifier(target, -amount);
+    changePowerModifier(sourceCard, amount);
     log(`${sourceCard.name} stole ${amount} power from ${target.name}.`);
 }
 
@@ -320,28 +354,38 @@ function effectTransferPower(effect, sourceCard, context) {
 
 function effectDestroyCard(effect, sourceCard, context) {
 
-    const targets = selectTargets(effect.target, context);
+    const targetConfig = effect.excludeSelf
+        ? {
+            ...effect.target,
+            excludeInstanceId: sourceCard.instanceId
+        }
+        : effect.target;
+    const targets = selectTargets(targetConfig, context);
 
     const target = targets[0];
 
     if (!target) {
         log(`${sourceCard.name} had no valid card to destroy.`);
-        return;
+        return { success: false };
     }
 
     if (target.zone !== "active") {
         log(`${target.name} cannot be destroyed from this zone yet.`);
-        return;
+        return { success: false };
     }
 
     if (isProtectedFromDestruction(target)) {
         log(`${target.name} cannot be destroyed.`);
-        return;
+        return { success: false };
     }
+
+    const targetPower = getPower(target, target.owner);
 
     moveTarget(target, "destroyed", "destroy");
 
     log(`${target.name} was destroyed.`);
+
+    return { success: true, targetPower };
 }
 
 // ------------------------------------------
@@ -373,8 +417,7 @@ function effectHealPower(effect, sourceCard, context) {
             continue;
         }
 
-        target.powerModifier += healed;
-        markCardPowerChange(target, healed);
+        changePowerModifier(target, healed);
 
         log(`${target.name} recovered ${healed} power.`);
     }
@@ -473,10 +516,7 @@ function effectAddPower(effect, sourceCard, context) {
 
     for (const target of targets) {
 
-        target.powerModifier += amount;
-        if (amount !== 0) {
-            markCardPowerChange(target, amount);
-        }
+        changePowerModifier(target, amount);
 
         log(`${target.name} gained ${amount} power.`);
 
@@ -502,7 +542,7 @@ function effectBoostPower(effect, sourceCard, context) {
             continue;
         }
 
-        target.powerModifier += amount;
+        target.powerBoost += amount;
         if (amount !== 0) {
             markCardPowerChange(target, amount);
         }
@@ -519,13 +559,26 @@ function effectMultiple(effect, sourceCard, context) {
         return;
     }
 
+    const nestedContext = {
+        ...context,
+        previousEffect: null
+    };
+
     for (const nestedEffect of effect.effects) {
-        if (
-            nestedEffect &&
-            effectConditionMet(nestedEffect.condition, sourceCard, context)
-        ) {
-            runEffect(nestedEffect, sourceCard, context);
+        if (!nestedEffect) {
+            nestedContext.previousEffect = null;
+            continue;
         }
+
+        if (!effectConditionMet(nestedEffect.condition, sourceCard, nestedContext)) {
+            nestedContext.previousEffect = null;
+            continue;
+        }
+
+        nestedContext.previousEffect = {
+            type: nestedEffect.type,
+            result: runEffect(nestedEffect, sourceCard, nestedContext)
+        };
     }
 }
 
@@ -575,6 +628,11 @@ function effectConditionMet(condition, sourceCard, context) {
                 context.owner.energy,
                 condition.operator || "gt",
                 condition.value ?? 0
+            );
+        case "previous_effect_succeeded":
+            return (
+                context.previousEffect?.type === condition.effectType &&
+                context.previousEffect.result?.success === true
             );
         case "roll": {
             const sides = condition.sides ?? 20;

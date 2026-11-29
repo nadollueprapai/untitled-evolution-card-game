@@ -381,13 +381,69 @@ const CARDS = {
         ]
     },
 
+    relinquished: {
+        id: "relinquished",
+        name: "Relinquished",
+        cost: 3,
+        power: 2,
+        quote: "",
+        description: "On play: Destroy a random other friendly card. If destroyed, this card gains power equal to that card's power plus 1.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "multiple",
+                effects: [
+                    {
+                        type: "destroy_card",
+                        excludeSelf: true,
+                        target: {
+                            owner: "self",
+                            zones: ["active"],
+                            selection: "random",
+                            count: 1
+                        }
+                    },
+                    {
+                        type: "add_power",
+                        amount: {
+                            type: "previous_target_power",
+                            bonus: 1
+                        },
+                        condition: {
+                            type: "previous_effect_succeeded",
+                            effectType: "destroy_card"
+                        },
+                        target: "self"
+                    }
+                ]
+            }
+        ]
+    },
+
+    galleon: {
+        id: "galleon",
+        name: "Galleon",
+        cost: 3,
+        power: 3,
+        quote: "It is an eternal ship.",
+        description: "Whenever this card gains power from a modifier, it gains 1 additional power. Power boosts do not trigger this effect.",
+        effects: [
+            {
+                trigger: "on_power_modifier",
+                type: "add_power",
+                amount: 1,
+                target: "self"
+            }
+        ]
+    },
+
     theropod: {
         id: "theropod",
         name: "Theropod",
         cost: 4,
         power: 7,
         quote: "A bundle deal of traits including bipedalism, carnivory, and claws.",
-        description: "...",
+        description: "On play: Summon Bipedalism, Carnivory, and Claws.",
         effects: [
             {
                 trigger: "on_play",
@@ -399,9 +455,9 @@ const CARDS = {
         ]
     },
 
-    adaptive_brain: {
-        id: "adaptive_brain",
-        name: "Adaptive Brain",
+    mystical: {
+        id: "mystical",
+        name: "Mystical",
         cost: 4,
         power: 4,
         quote: "",
@@ -597,7 +653,7 @@ const CARDS = {
                     type: "roll",
                     sides: 20,
                     operator: "gte",
-                    value: 15
+                    value: 5
                 },
                 target: {
                     owner: "self",
@@ -652,7 +708,7 @@ const CARDS = {
         name: "Spherical",
         cost: 1,
         power: 2,
-        quote: ""
+        quote: "Round and smooth."
     },
 
     helical: {
@@ -660,7 +716,7 @@ const CARDS = {
         name: "Helical",
         cost: 2,
         power: 3,
-        quote: ""
+        quote: "Coiled and spiraling."
     },
 
     plush: {
@@ -668,7 +724,7 @@ const CARDS = {
         name: "Plush",
         cost: 2,
         power: 3,
-        quote: ""
+        quote: "Soft and cuddly."
     },
 
     cacao: {
@@ -676,7 +732,7 @@ const CARDS = {
         name: "Cacao",
         cost: 1,
         power: 2,
-        quote: ""
+        quote: "Native to the deep tropical regions of Central and South America."
     },
 
     chocolate: {
@@ -684,7 +740,7 @@ const CARDS = {
         name: "Chocolate",
         cost: 2,
         power: 4,
-        quote: ""
+        quote: "Sweet and rich, though it is only chocolate if it contains at least 10% cacao.",
     },
 
     banana: {
@@ -692,7 +748,7 @@ const CARDS = {
         name: "Banana",
         cost: 1,
         power: 2,
-        quote: ""
+        quote: "Potassium."
     },
 
     bovine: {
@@ -708,7 +764,7 @@ const CARDS = {
         name: "Equestrian",
         cost: 3,
         power: 5,
-        quote: ""
+        quote: "Cavalry has arrived."
     },
 
     quadrapedal: {
@@ -716,7 +772,7 @@ const CARDS = {
         name: "Quadrapedal",
         cost: 1,
         power: 3,
-        quote: ""
+        quote: "Better than bipedalism, right?"
     },
 
     striped: {
@@ -724,7 +780,7 @@ const CARDS = {
         name: "Striped",
         cost: 2,
         power: 3,
-        quote: ""
+        quote: "Striped like a tiger or maybe a zebra."
     },
 
     streamlined: {
@@ -732,7 +788,7 @@ const CARDS = {
         name: "Streamlined",
         cost: 3,
         power: 5,
-        quote: ""
+        quote: "Sleek fins."
     },
 
     aerodynamic: {
@@ -740,7 +796,7 @@ const CARDS = {
         name: "Aerodynamic",
         cost: 3,
         power: 5,
-        quote: ""
+        quote: "Angled wings."
     },
 
     big: {
@@ -788,7 +844,7 @@ const CARDS = {
         name: "Plastic",
         cost: 2,
         power: 3,
-        quote: ""
+        quote: "Made from synthetic materials."
     },
 
     oily: {
@@ -796,7 +852,7 @@ const CARDS = {
         name: "Oily",
         cost: 2,
         power: 3,
-        quote: ""
+        quote: "What a wasteful way to use oil."
     },
 
     chewy: {
@@ -821,7 +877,7 @@ const CARDS = {
         name: "Crunchy",
         cost: 1,
         power: 1,
-        quote: "",
+        quote: "This might break your teeth.",
         description: "On play: Reduce a random enemy card's power by 1.",
         effects: [
             {
@@ -999,7 +1055,7 @@ const CARDS = {
         name: "Spicy",
         cost: 3,
         power: 2,
-        quote: "",
+        quote: "Hot, hot, hot!",
         description: "On play: Reduce all enemy cards' power by 1.",
         effects: [
             {
@@ -1020,7 +1076,7 @@ const CARDS = {
         name: "Bland",
         cost: 1,
         power: 2,
-        quote: "",
+        quote: "Nothing to see here.",
         description: "On play: This card gains 1 power.",
         effects: [
             {
@@ -1058,7 +1114,7 @@ const CARDS = {
         name: "Fresh",
         cost: 2,
         power: 2,
-        quote: "",
+        quote: "When does this expire?",
         description: "When drawn: This card gains 1 power.",
         effects: [
             {
