@@ -18,11 +18,15 @@ const CARD_REVEAL_DELAY = 400;
 const elements = {
 
     startButton: document.getElementById("start-button"),
+    mainMenu: document.getElementById("main-menu"),
     gameArea: document.getElementById("game-area"),
 
     turnValue: document.getElementById("turn-value"),
     energyValue: document.getElementById("energy-value"),
     deckValue: document.getElementById("deck-value"),
+    eventName: document.getElementById("event-name"),
+    eventDescription: document.getElementById("event-description"),
+    eventDeckValue: document.getElementById("event-deck-value"),
 
     handCount: document.getElementById("hand-count"),
     enemyDeckValue: document.getElementById("enemy-deck-value"),
@@ -40,6 +44,7 @@ const elements = {
     playerHand: document.getElementById("player-hand"),
     handHelp: document.getElementById("hand-help"),
 
+    drawCardButton: document.getElementById("draw-card-button"),
     endTurnButton: document.getElementById("end-turn-button"),
 
     battleLog: document.getElementById("battle-log")
@@ -118,7 +123,9 @@ function createSide(name) {
         pendingCards: [],
         activeCards: [],
         destroyedCards: [],
-        energy: 0
+        energy: 0,
+        permanentEnergy: 0,
+        nextTurnEnergy: 0
     };
 
     side.deck = createDeck(side);
@@ -127,6 +134,8 @@ function createSide(name) {
 }
 
 function drawCards(owner, amount) {
+    let drawn = 0;
+
     for (let i = 0; i < amount; i++) {
         const card = selectTargets(
             {
@@ -144,6 +153,7 @@ function drawCards(owner, amount) {
         if (!card) break;
 
         if (!moveTarget(card, "hand", "draw")) break;
+        drawn++;
 
         if (owner === state.player) {
             state.stats.playerCardsDrawn++;
@@ -151,6 +161,161 @@ function drawCards(owner, amount) {
             state.stats.enemyCardsDrawn++;
         }
     }
+
+    return drawn;
+}
+
+function createEventDeck() {
+    return shuffle(
+        Object.values(EVENTS).map(event => ({ ...event }))
+    );
+}
+
+function drawEvent() {
+    if (state.eventDeck.length === 0) {
+        state.eventDeck = shuffle(state.eventDiscardPile);
+        state.eventDiscardPile = [];
+    }
+
+    const event = state.eventDeck.pop();
+    if (!event) return null;
+
+    state.eventDiscardPile.push(event);
+    state.currentEvent = event;
+    log(`Event: ${event.name}.`);
+    applyEvent(event);
+    return event;
+}
+
+function eventEffectModifyTurn(effect) {
+    if (Number.isFinite(effect.energy)) {
+        for (const owner of [state.player, state.enemy]) {
+            owner.energy = Math.max(0, owner.energy + effect.energy);
+            const side = owner === state.player ? "player" : "enemy";
+            state.turnModifiers.energy[side] += effect.energy;
+        }
+    }
+
+    if (Number.isFinite(effect.drawCost)) {
+        state.turnModifiers.drawCost = Math.max(
+            0,
+            state.turnModifiers.drawCost + effect.drawCost
+        );
+    }
+}
+
+function eventEffectDrawCards(effect) {
+    for (const owner of [state.player, state.enemy]) {
+        drawCards(owner, effect.amount ?? 1);
+    }
+}
+
+function eventEffectDestroyRandomCard(effect) {
+    if (effect.zone !== "hand") {
+        console.warn("Unsupported event destruction zone:", effect.zone);
+        return;
+    }
+
+    for (const owner of [state.player, state.enemy]) {
+        for (let i = 0; i < (effect.amount ?? 1); i++) {
+            const card = randomItem(owner.hand);
+            if (!card) break;
+
+            moveTarget(card, "destroyed", "event");
+            log(`${card.name} was destroyed from ${owner.name}'s hand by ${state.currentEvent.name}.`);
+        }
+    }
+}
+
+function eventEffectDestroyChance(effect) {
+    const activeCards = [
+        ...state.player.activeCards,
+        ...state.enemy.activeCards
+    ];
+
+    for (const card of activeCards) {
+        const roll = rollDie(100);
+        const destroyed = roll <= effect.chance;
+        showRollResult(roll, 100, state.currentEvent.name, destroyed);
+
+        if (!destroyed) continue;
+        if (isProtectedFromDestruction(card)) {
+            log(`${card.name} resisted ${state.currentEvent.name}.`);
+            continue;
+        }
+
+        if (moveTarget(card, "destroyed", "destroy")) {
+            log(`${card.name} was destroyed by ${state.currentEvent.name}.`);
+        }
+    }
+}
+
+function eventEffectSetHandSize(effect) {
+    for (const owner of [state.player, state.enemy]) {
+        while (owner.hand.length < effect.handSize && owner.deck.length > 0) {
+            drawCards(owner, 1);
+        }
+
+        while (owner.hand.length > effect.handSize) {
+            const card = randomItem(owner.hand);
+            moveTarget(card, "destroyed", "event");
+            log(`${card.name} was destroyed from ${owner.name}'s hand by ${state.currentEvent.name}.`);
+        }
+    }
+}
+
+const EVENT_EFFECT_HANDLERS = {
+    modify_turn: eventEffectModifyTurn,
+    draw_cards: eventEffectDrawCards,
+    destroy_random_card: eventEffectDestroyRandomCard,
+    destroy_chance: eventEffectDestroyChance,
+    set_hand_size: eventEffectSetHandSize
+};
+
+function applyEvent(event) {
+    for (const effect of event.effects || []) {
+        const handler = EVENT_EFFECT_HANDLERS[effect.type];
+        if (!handler) {
+            console.warn("Unknown event effect type:", effect.type);
+            continue;
+        }
+
+        handler(effect);
+    }
+}
+
+function startTurn(turn) {
+    state.turn = turn;
+    state.turnModifiers = {
+        energy: {
+            player: 0,
+            enemy: 0
+        },
+        drawCost: 1
+    };
+
+    for (const owner of [state.player, state.enemy]) {
+        owner.energy = turn + owner.permanentEnergy + owner.nextTurnEnergy;
+        owner.nextTurnEnergy = 0;
+    }
+
+    state.phase = "player";
+    drawEvent();
+    runActiveTrigger("on_turn_start");
+
+    setMessage(
+        `Turn ${state.turn}: You have ${state.player.energy} energy. Select cards to play.`
+    );
+}
+
+function drawCardForEnergy(owner) {
+    const cost = state.turnModifiers.drawCost;
+    if (owner.energy < cost || owner.deck.length === 0) return false;
+
+    if (drawCards(owner, 1) !== 1) return false;
+    owner.energy -= cost;
+    log(`${owner.name} spent ${cost} energy to draw a card.`);
+    return true;
 }
 // ==================================================
 // PLAYER AND OPPONENT REFERENCES
@@ -233,7 +398,7 @@ function createBattle() {
 
     state = {
 
-        turn: 1,
+        turn: 0,
 
         maxTurns: MAX_TURNS,
 
@@ -259,7 +424,18 @@ function createBattle() {
 
         playOrder: [],
 
-        log: []
+        log: [],
+
+        eventDeck: createEventDeck(),
+        eventDiscardPile: [],
+        currentEvent: null,
+        turnModifiers: {
+            energy: {
+                player: 0,
+                enemy: 0
+            },
+            drawCost: 1
+        }
         
     };
 
@@ -274,20 +450,13 @@ function createBattle() {
     }
 
 
-    // Turn 1 starts with 1 energy.
-    state.player.energy = 1;
-
-    state.enemy.energy = 1;
-
-
     log("Battle started. Both sides drew 3 cards.");
 
-    runActiveTrigger("on_turn_start");
-
-    setMessage("Turn 1: You have 1 energy. Select cards to play.");
+    startTurn(1);
 
 
     elements.gameArea.classList.remove("hidden");
+    elements.mainMenu.classList.add("hidden");
 
     elements.startButton.textContent = "Restart Battle";
 
@@ -425,6 +594,10 @@ function enemyTurn() {
         const choice = chooseEnemyCard();
 
         if (!choice) {
+            if (drawCardForEnergy(state.enemy)) {
+                safetyCounter++;
+                continue;
+            }
             break;
         }
 
@@ -502,31 +675,7 @@ function finishTurnResolution() {
     }
 
 
-    // Start the next turn.
-    state.turn++;
-
-
-    // Energy equals the turn number.
-    state.player.energy = state.turn;
-
-    state.enemy.energy = state.turn;
-
-
-    // Draw one card for each side.
-    drawCards(state.player, 1);
-
-    drawCards(state.enemy, 1);
-
-
-    state.phase = "player";
-
-
-    runActiveTrigger("on_turn_start");
-
-
-    setMessage(
-        `Turn ${state.turn}: You have ${state.player.energy} energy. Select cards to play.`
-    );
+    startTurn(state.turn + 1);
 
 
     render();
@@ -838,6 +987,15 @@ function render() {
     elements.energyValue.textContent =
         String(state.player.energy);
 
+    elements.eventName.textContent =
+        state.currentEvent?.name ?? "No event";
+
+    elements.eventDescription.textContent =
+        state.currentEvent?.description ?? "";
+
+    elements.eventDeckValue.textContent =
+        String(state.eventDeck.length);
+
 
     elements.deckValue.textContent =
         String(state.player.deck.length);
@@ -897,6 +1055,16 @@ function render() {
 
     );
 
+    elements.drawCardButton.disabled = (
+        state.status !== "playing" ||
+        state.phase !== "player" ||
+        state.player.energy < state.turnModifiers.drawCost ||
+        state.player.deck.length === 0
+    );
+
+    elements.drawCardButton.textContent =
+        `Draw card (${state.turnModifiers.drawCost} energy)`;
+
 
     elements.endTurnButton.textContent =
 
@@ -920,6 +1088,22 @@ elements.startButton.addEventListener(
 elements.endTurnButton.addEventListener(
     "click",
     endPlayerTurn
+);
+
+elements.drawCardButton.addEventListener(
+    "click",
+    () => {
+        if (!state || state.status !== "playing" || state.phase !== "player") {
+            return;
+        }
+
+        if (drawCardForEnergy(state.player)) {
+            setMessage(
+                `You drew a card. You have ${state.player.energy} energy remaining.`
+            );
+            render();
+        }
+    }
 );
 
 

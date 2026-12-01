@@ -201,10 +201,10 @@ const CARDS = {
         ]
     },
 
-    cooker: {
-        id: "cooker",
-        name: "Cooker",
-        cost: 2,
+    hazardous: {
+        id: "hazardous",
+        name: "Hazardous",
+        cost: 5,
         power: 1,
         quote: "",
         description: "End of turn: Reduce your opponent's cards power by 1.",
@@ -265,12 +265,12 @@ const CARDS = {
         ]
     },
 
-    venom: {
-        id: "venom",
-        name: "Venom",
+    stinger: {
+        id: "stinger",
+        name: "Stinger",
         cost: 2,
         power: 3,
-        quote: "",
+        quote: "This is just sharp if you don't have venom.",
         description: "On play: Reduce the highest enemy card's power by 2.",
 
         effects: [
@@ -293,7 +293,7 @@ const CARDS = {
         name: "Thagomizer",
         cost: 3,
         power: 4,
-        quote: "",
+        quote: "These osteoderms are found on some stegosuarians.",
         description: "On play: Steal 2 power from the highest enemy card.",
 
         effects: [
@@ -335,9 +335,9 @@ const CARDS = {
         ]
     },
 
-    metallic: {
-        id: "metallic",
-        name: "Metallic",
+    rocklike: {
+        id: "rocklike",
+        name: "Rocklike",
         cost: 3,
         power: 4,
         quote: "",
@@ -1122,6 +1122,67 @@ const CARDS = {
                 type: "add_power",
                 amount: 1,
                 target: "self"
+            }
+        ]
+    },
+
+    efficient_metabolism: {
+        id: "efficient_metabolism",
+        name: "Efficient Metabolism",
+        cost: 2,
+        power: 2,
+        quote: "",
+        description: "Start of turn: If you have at least 5 cards in play, gain 1 energy for this turn.",
+        effects: [
+            {
+                trigger: "on_turn_start",
+                type: "modify_energy",
+                amount: 1,
+                duration: "this_turn",
+                condition: {
+                    type: "active_card_count",
+                    operator: "gte",
+                    value: 5
+                }
+            }
+        ]
+    },
+
+    adaptive_metabolism: {
+        id: "adaptive_metabolism",
+        name: "Adaptive Metabolism",
+        cost: 2,
+        power: 2,
+        quote: "",
+        description: "On reveal: If you have at least 3 cards in your hand, gain 1 energy permanently.",
+        effects: [
+            {
+                trigger: "on_play",
+                type: "modify_energy",
+                amount: 1,
+                duration: "permanent",
+                condition: {
+                    type: "hand_count",
+                    operator: "gte",
+                    value: 3
+                }
+            }
+        ]
+    },
+
+    energy_reserves: {
+        id: "energy_reserves",
+        name: "Energy Reserves",
+        cost: 3,
+        power: 3,
+        quote: "",
+        description: "End of turn: Gain energy next turn equal to your unspent energy this turn.",
+        effects: [
+            {
+                trigger: "on_turn_end",
+                type: "modify_energy",
+                amount: { type: "unspent_energy" },
+                duration: "next_turn"
             }
         ]
     },

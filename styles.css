@@ -4,8 +4,8 @@
 
         body {
             margin: 0;
-            padding: 24px;
-            background: #111;
+            padding: 16px;
+            background: #000;
             color: #eee;
             font-family: Arial, sans-serif;
         }
@@ -21,7 +21,7 @@
         }
 
         .container {
-            max-width: 1100px;
+            max-width: 1180px;
             margin: auto;
         }
 
@@ -29,24 +29,24 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 20px;
+            gap: 12px;
             border-bottom: 1px solid #444;
-            padding-bottom: 15px;
-            margin-bottom: 20px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
         }
 
         h1 {
-            font-size: 24px;
+            font-size: 21px;
             margin: 0;
         }
 
         h2 {
-            font-size: 18px;
-            margin: 0 0 12px;
+            font-size: 16px;
+            margin: 0 0 8px;
         }
 
         p {
-            line-height: 1.5;
+            line-height: 1.4;
         }
 
         .muted {
@@ -54,7 +54,7 @@
         }
 
         .button {
-            padding: 10px 16px;
+            padding: 8px 12px;
             border: 1px solid #888;
             border-radius: 4px;
             background: #eee;
@@ -79,19 +79,102 @@
             display: none !important;
         }
 
+        .main-menu {
+            display: grid;
+            min-height: min(720px, calc(100vh - 32px));
+            place-items: center;
+            text-align: center;
+        }
+
+        .menu-content {
+            width: min(100%, 560px);
+            padding: 28px;
+            animation: menu-float 5s ease-in-out infinite;
+        }
+
+        @keyframes menu-float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .menu-content h1 {
+            font-size: clamp(30px, 6vw, 48px);
+        }
+
+        .menu-content > p {
+            margin: 8px 0 18px;
+        }
+
+        .eyebrow {
+            color: #999;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .menu-actions,
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .menu-actions .button {
+            min-width: 140px;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #444;
+            text-align: left;
+        }
+
+        .instructions ol {
+            margin: 10px 0 0;
+            padding-left: 20px;
+            color: #bbb;
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .instructions li + li {
+            margin-top: 6px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .menu-content {
+                animation: none;
+            }
+        }
+
+        .game-header p {
+            margin: 4px 0 0;
+            font-size: 13px;
+        }
+
+        .header-actions {
+            justify-content: flex-end;
+        }
+
         .status-bar {
             display: flex;
             flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 16px;
+            gap: 7px;
+            margin-bottom: 10px;
         }
 
         .status-item {
             background: #191919;
             border: 1px solid #444;
             border-radius: 4px;
-            padding: 10px 14px;
-            min-width: 105px;
+            padding: 7px 10px;
+            min-width: 85px;
         }
 
         .status-label {
@@ -102,18 +185,25 @@
 
         .status-value {
             display: block;
-            margin-top: 5px;
-            font-size: 20px;
+            margin-top: 3px;
+            font-size: 17px;
             font-weight: bold;
         }
 
+        #event-description {
+            display: block;
+            max-width: 240px;
+            margin-top: 5px;
+            font-size: 12px;
+        }
+
         .message {
-            padding: 13px;
-            margin-bottom: 16px;
+            padding: 9px 11px;
+            margin-bottom: 10px;
             border: 1px solid #555;
             border-radius: 4px;
             background: #1b1b1b;
-            min-height: 45px;
+            min-height: 38px;
         }
 
         .roll-result {
@@ -195,14 +285,14 @@
         .battle-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 14px;
+            gap: 10px;
         }
 
         .panel {
             border: 1px solid #444;
             border-radius: 5px;
             background: #181818;
-            padding: 14px;
+            padding: 10px;
             min-width: 0;
         }
 
@@ -212,12 +302,12 @@
             align-items: center;
             gap: 10px;
             border-bottom: 1px solid #333;
-            padding-bottom: 10px;
-            margin-bottom: 12px;
+            padding-bottom: 7px;
+            margin-bottom: 8px;
         }
 
         .score {
-            font-size: 17px;
+            font-size: 15px;
             font-weight: bold;
         }
         /* #region CARDSTUFFS */
@@ -225,9 +315,9 @@
 
         .card-row {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-            gap: 12px;
-            min-height: 125px;
+            grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+            gap: 8px;
+            min-height: 110px;
             align-content: start;
         }
 
@@ -237,13 +327,13 @@
         .card {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 6px;
 
             width: 100%;
-            min-height: 220px;
+            min-height: 185px;
             aspect-ratio: 0.72 / 1;
 
-            padding: 10px;
+            padding: 8px;
 
             background: #1b1b1b;
             color: #eee;
@@ -270,10 +360,10 @@
         /* CARD NAME */
 
         .card-name {
-            font-size: 14px;
+            font-size: 12px;
             font-weight: bold;
 
-            padding-bottom: 7px;
+            padding-bottom: 5px;
             border-bottom: 1px solid #444;
         }
 
@@ -476,7 +566,7 @@
         }
 
         .hand-panel {
-            margin-top: 14px;
+            margin-top: 10px;
         }
 
         .hand-heading {
@@ -484,23 +574,30 @@
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: baseline;
-            gap: 10px;
-            margin-bottom: 12px;
+            gap: 8px;
+            margin-bottom: 8px;
         }
 
         .actions {
-            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
         }
 
         .lower-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px;
-            margin-top: 14px;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .log-panel {
+            margin-top: 10px;
         }
 
         .log-list {
-            max-height: 220px;
+            max-height: 180px;
             overflow-y: auto;
             padding-left: 20px;
             color: #aaa;
@@ -516,11 +613,19 @@
 
         @media (max-width: 700px) {
             body {
-                padding: 12px;
+                padding: 8px;
             }
 
             header {
                 align-items: flex-start;
+            }
+
+            .game-header {
+                flex-direction: column;
+            }
+
+            .header-actions {
+                justify-content: flex-start;
             }
 
             .battle-grid,
@@ -529,6 +634,14 @@
             }
 
             .card-row {
-                grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+                grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+            }
+
+            .card {
+                min-height: 165px;
+            }
+
+            .menu-content {
+                padding: 20px 14px;
             }
         }

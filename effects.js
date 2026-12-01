@@ -221,6 +221,10 @@ function resolveEffectAmount(effect, context) {
         ).length;
     }
 
+    if (effect.amount?.type === "unspent_energy") {
+        return context.owner.energy;
+    }
+
     if (effect.amount?.type === "previous_target_power") {
         const previousEffect = context.previousEffect;
         const targetPower = previousEffect?.result?.targetPower;
@@ -280,6 +284,32 @@ function effectDrawCards(effect, sourceCard, context) {
 
     drawCards(owner, amount);
 
+}
+
+function effectModifyEnergy(effect, sourceCard, context) {
+    const amount = resolveEffectAmount(effect, context);
+    if (amount === null) return;
+
+    switch (effect.duration) {
+        case "permanent":
+            context.owner.permanentEnergy += amount;
+            context.owner.energy = Math.max(0, context.owner.energy + amount);
+            break;
+        case "next_turn":
+            context.owner.nextTurnEnergy += amount;
+            break;
+        case "this_turn": {
+            context.owner.energy = Math.max(0, context.owner.energy + amount);
+            const side = context.owner === state.player ? "player" : "enemy";
+            state.turnModifiers.energy[side] += amount;
+            break;
+        }
+        default:
+            console.warn("Unknown energy effect duration:", effect.duration);
+            return;
+    }
+
+    log(`${context.owner.name} gained ${amount} ${effect.duration.replace("_", " ")} energy from ${sourceCard.name}.`);
 }
 
 
@@ -590,6 +620,7 @@ function effectMultiple(effect, sourceCard, context) {
 const EFFECT_HANDLERS = {
 
     draw_cards: effectDrawCards,
+    modify_energy: effectModifyEnergy,
     reduce_power: effectReducePower,
     transfer_power: effectTransferPower,
     destroy_card: effectDestroyCard,
@@ -627,6 +658,18 @@ function effectConditionMet(condition, sourceCard, context) {
             return compareNumericValues(
                 context.owner.energy,
                 condition.operator || "gt",
+                condition.value ?? 0
+            );
+        case "hand_count":
+            return compareNumericValues(
+                context.owner.hand.length,
+                condition.operator || "gte",
+                condition.value ?? 0
+            );
+        case "active_card_count":
+            return compareNumericValues(
+                context.owner.activeCards.length,
+                condition.operator || "gte",
                 condition.value ?? 0
             );
         case "previous_effect_succeeded":

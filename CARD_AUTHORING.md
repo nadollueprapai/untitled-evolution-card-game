@@ -50,6 +50,7 @@ can have different triggers.
 | `on_draw` | When the card is drawn into its owner's hand. |
 | `on_destroy` | When the card moves from play to the destroyed zone. |
 | `on_turn_end` | At turn resolution, for cards still active. |
+| `on_turn_start` | At the start of the turn, after its event resolves. |
 | `on_card_played` | When another card is played; a card does not get this trigger for its own play. |
 | `ongoing` | Not a one-time event. Used for `scale_power`, `power_protection`, and `destruction_protection` effects while the source card is active. |
 
@@ -275,6 +276,10 @@ condition: {
 `unspent_energy` compares the effect owner's current energy. It defaults to
 `operator: "gt"` and `value: 0`.
 
+`hand_count` compares the owner's current hand size, and `active_card_count`
+compares the number of that owner's cards in play. Both default to `gte` and
+zero.
+
 Roll conditions use a die with at least two sides. The default die is a d20;
 the operator defaults to `gt`:
 
@@ -313,6 +318,7 @@ For example, destroy one random enemy card on a d20 roll of 15 or more:
 | Type | Fields and behavior |
 | --- | --- |
 | `draw_cards` | `amount`; draws that many cards, stopping when the deck is empty. |
+| `modify_energy` | `amount` and `duration` (`this_turn`, `permanent`, or `next_turn`); changes energy now, future turn energy, or next turn's energy respectively. `{ type: "unspent_energy" }` uses the owner's remaining energy as the amount. |
 | `add_power` | `amount`, `target`; adds power. `target: "self"` applies to the source card. |
 | `boost_power` | `amount`, `target`, optional `excludeSelf`; adds power to selected cards. It currently uses the same stored power modifier as `add_power` and does not expire automatically. |
 | `reduce_power` | `amount`, `target`, optional `excludeSelf`; reduces selected cards, capped at their current power. Power protection is checked first. |
@@ -435,8 +441,9 @@ Tubular counts cards in both hands; Apex uses `scaleType: "stat_count"` with
 
 - Keep the `description` consistent with the effect fields. It is display
   text; the game does not generate it from the effect data.
-- Conditions support only `roll` and `unspent_energy`. Numeric comparisons on
-  conditions use the same six operators as filters.
+- Conditions support `roll`, `unspent_energy`, `hand_count`, and
+  `active_card_count`. Numeric comparisons on conditions use the same six
+  operators as filters.
 - A `target_count` amount is calculated once when the effect resolves, before
   its target cards are modified.
 - Current power includes base power, modifiers, boosts, and ongoing scaling.
@@ -444,5 +451,10 @@ Tubular counts cards in both hands; Apex uses `scaleType: "stat_count"` with
 - Search existing entries in `cards.js` for a close pattern before composing
   a new effect. The effect registry in `effects.js` is the definitive list of
   implemented effect types.
-- After editing, run `node --check cards.js` and `node --check effects.js`,
-  then test the card in a game to confirm its trigger and targets.
+- Events are defined separately in `events.js`. Each event has an `effects`
+  array whose effects resolve in order through the event-effect registry in
+  `game.js`. For example, `draw_cards` and `destroy_random_card` are separate
+  effects; both apply to each player, and their `amount` is per player.
+- After editing, run `node --check cards.js`, `node --check events.js`, and
+  `node --check effects.js`, then test the card in a game to confirm its
+  trigger and targets.

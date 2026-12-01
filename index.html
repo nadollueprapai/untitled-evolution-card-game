@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>untitled-evolution-card-game</title>
+    <title>Evolution Card Game</title>
     <link rel="stylesheet" href="styles.css">
     <style></style>
 </head>
@@ -12,19 +12,48 @@
 
 <main class="container">
 
-    <header>
-        <div>
-            <h1>untitled-evolution-card-game</h1>
-            <p class="muted">TBA</p>
+    <section id="main-menu" class="main-menu">
+        <div class="menu-content">
+            <p class="eyebrow">a game by nadol lueprapai</p>
+            <h1>untitled evolution card game</h1>
+            <p class="muted">shape your species.</p>
+
+            <div class="menu-actions">
+                <button id="play-button" class="button">Play</button>
+                <button id="how-to-play-button" class="button secondary-button">
+                    How to Play
+                </button>
+            </div>
+
+            <section id="instructions" class="instructions hidden">
+                <h2>How to Play</h2>
+                <ol>
+                    <li>Each battle lasts 10 turns. You gain energy equal to the turn number, modified by cards and events.</li>
+                    <li>Spend energy to play cards or draw cards. An event is drawn at the start of every turn.</li>
+                    <li>You and your opponent choose cards simultaneously. The leading side reveals first, and card effects resolve as cards are revealed.</li>
+                    <li>Cards stay in play until destroyed. The side with the most total power after turn 10 wins.</li>
+                    <li>There is no maximum hand size.</li>
+                </ol>
+            </section>
         </div>
-
-        <button id="start-button" class="button">
-            Start Battle
-        </button>
-    </header>
-
+    </section>
 
     <section id="game-area" class="hidden">
+        <header class="game-header">
+            <div>
+                <h1>Evolution Card Game</h1>
+                <p class="muted">Adapt to survive.</p>
+            </div>
+            <div class="header-actions">
+                <button id="main-menu-button" class="button secondary-button">
+                    Main Menu
+                </button>
+                <button id="start-button" class="button">
+                    Restart Battle
+                </button>
+            </div>
+        </header>
+
 
         <!-- GAME INFORMATION -->
 
@@ -48,6 +77,17 @@
             <div class="status-item">
                 <span class="status-label">Your hand</span>
                 <strong id="hand-count" class="status-value">0</strong>
+            </div>
+
+            <div class="status-item">
+                <span class="status-label">Current event</span>
+                <strong id="event-name" class="status-value">-</strong>
+                <span id="event-description" class="muted"></span>
+            </div>
+
+            <div class="status-item">
+                <span class="status-label">Events left</span>
+                <strong id="event-deck-value" class="status-value">0</strong>
             </div>
 
             <div class="status-item">
@@ -127,6 +167,13 @@
 
             <div class="actions">
                 <button
+                    id="draw-card-button"
+                    class="button secondary-button"
+                    disabled
+                >
+                    Draw card (1 energy)
+                </button>
+                <button
                     id="end-turn-button"
                     class="button secondary-button"
                     disabled
@@ -138,60 +185,21 @@
         </section>
 
 
-        <!-- LOG AND RULES -->
-
-        <div class="lower-grid">
-
-            <section class="panel">
-                <h2>Battle log</h2>
-                <ol id="battle-log" class="log-list"></ol>
-            </section>
-
-            <section class="panel rules">
-
-                <h2>How to play</h2>
-
-                <p>
-                    Each battle lasts some amount of turns.
-                    Your energy equals the current turn number.
-                </p>
-
-                <p>
-                    Play as many cards as you like,
-                    then end your turn.
-                </p>
-
-                <p>
-                    Your opponent chooses cards at the same time.
-                    Once both sides have chosen, the leading side reveals first
-                    and card effects resolve as cards are revealed.
-                </p>
-
-                <p>
-                    Cards remain on the board until destroyed.
-                </p>
-
-                <p>
-                    After the game ends, the side with the highest
-                    total power wins.
-                </p>
-
-                <p>
-                    There is no maximum hand size.
-                </p>
-
-            </section>
-
-        </div>
+        <section class="panel log-panel">
+            <h2>Battle log</h2>
+            <ol id="battle-log" class="log-list"></ol>
+        </section>
 
     </section>
 
 </main>
 <script src="cards.js"></script>
+<script src="events.js"></script>
 <script src="game.js"></script>
 <script src="targeting.js"></script>
 <script src="roll.js"></script>
 <script src="effects.js"></script>
+<script src="menu.js"></script>
 
 </body>
 </html>
