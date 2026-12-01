@@ -1,4 +1,4 @@
-# darwinists
+# untitled-evolution-card-game
 A evolution themed card game.
 
 The browser game is organized into `cards.js` for card definitions,
