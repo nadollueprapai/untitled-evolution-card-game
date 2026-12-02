@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Evolution Card Game</title>
+    <title>untitled evolution card game</title>
     <link rel="stylesheet" href="styles.css">
     <style></style>
 </head>
@@ -19,9 +19,9 @@
             <p class="muted">shape your species.</p>
 
             <div class="menu-actions">
-                <button id="play-button" class="button">Play</button>
+                <button id="play-button" class="button">play</button>
                 <button id="how-to-play-button" class="button secondary-button">
-                    How to Play
+                    how to play
                 </button>
             </div>
 
@@ -39,6 +39,12 @@
     </section>
 
     <section id="game-area" class="hidden">
+        <div id="event-notification" class="event-notification" role="status" aria-live="polite" hidden>
+            <strong id="event-notification-name"></strong>
+            <span id="event-notification-quote" class="event-notification-quote"></span>
+            <span id="event-notification-description" class="event-notification-description"></span>
+        </div>
+
         <header class="game-header">
             <div>
                 <h1>Evolution Card Game</h1>
@@ -70,18 +76,10 @@
             </div>
 
             <div class="status-item">
-                <span class="status-label">Your deck</span>
-                <strong id="deck-value" class="status-value">0</strong>
-            </div>
-
-            <div class="status-item">
-                <span class="status-label">Your hand</span>
-                <strong id="hand-count" class="status-value">0</strong>
-            </div>
-
-            <div class="status-item">
                 <span class="status-label">Current event</span>
                 <strong id="event-name" class="status-value">-</strong>
+                <span id="event-duration" class="muted"></span>
+                <span id="event-quote" class="event-quote"></span>
                 <span id="event-description" class="muted"></span>
             </div>
 
@@ -90,22 +88,8 @@
                 <strong id="event-deck-value" class="status-value">0</strong>
             </div>
 
-            <div class="status-item">
-                <span class="status-label">Enemy deck</span>
-                <strong id="enemy-deck-value" class="status-value">0</strong>
-            </div>
-
-            <div class="status-item">
-                <span class="status-label">Enemy hand</span>
-                <strong id="enemy-hand-count" class="status-value">0</strong>
-            </div>
-
         </div>
 
-
-        <div id="message" class="message">
-            Start a battle to begin.
-        </div>
 
         <div id="roll-result" class="roll-result" role="status" aria-live="polite" hidden></div>
 
@@ -117,10 +101,14 @@
             <section class="panel">
 
                 <div class="panel-heading">
-                    <h2>Your species</h2>
+                    <h2>You</h2>
 
                     <div class="score">
-                        <span id="player-score">0</span> power
+                        <div><span id="player-score">0</span> power</div>
+                        <div class="score-details">
+                            <span><span id="player-board-deck-count">0</span> deck</span>
+                            <span><span id="player-board-hand-count">0</span> hand</span>
+                        </div>
                     </div>
                 </div>
 
@@ -137,7 +125,11 @@
                     <h2>Opponent</h2>
 
                     <div class="score">
-                        <span id="enemy-score">0</span> power
+                        <div><span id="enemy-score">0</span> power</div>
+                        <div class="score-details">
+                            <span><span id="enemy-board-deck-count">0</span> deck</span>
+                            <span><span id="enemy-board-hand-count">0</span> hand</span>
+                        </div>
                     </div>
                 </div>
 
@@ -156,9 +148,6 @@
 
             <div class="hand-heading">
                 <h2>Your hand</h2>
-                <span id="hand-help" class="muted">
-                    Select a card to play it.
-                </span>
             </div>
 
             <div id="player-hand" class="card-row">
@@ -171,14 +160,14 @@
                     class="button secondary-button"
                     disabled
                 >
-                    Draw card (1 energy)
+                    draw
                 </button>
                 <button
                     id="end-turn-button"
                     class="button secondary-button"
                     disabled
                 >
-                    End Turn
+                    end turn
                 </button>
             </div>
 

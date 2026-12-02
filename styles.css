@@ -5,14 +5,17 @@
         body {
             margin: 0;
             padding: 16px;
+            overflow-y: auto;
             background: #000;
             color: #eee;
             font-family: Arial, sans-serif;
+            text-transform: lowercase;
         }
 
         button {
             font: inherit;
             cursor: pointer;
+            text-transform: lowercase;
         }
 
         button:disabled {
@@ -54,25 +57,18 @@
         }
 
         .button {
-            padding: 8px 12px;
-            border: 1px solid #888;
-            border-radius: 4px;
-            background: #eee;
-            color: #111;
-            font-weight: bold;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: white;
+            font-weight: normal;
+            text-decoration: none;
         }
 
         .button:hover:not(:disabled) {
-            background: white;
-        }
-
-        .secondary-button {
-            background: #222;
-            color: white;
-        }
-
-        .secondary-button:hover:not(:disabled) {
-            background: #333;
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
         }
 
         .hidden {
@@ -89,15 +85,27 @@
         .menu-content {
             width: min(100%, 560px);
             padding: 28px;
-            animation: menu-float 5s ease-in-out infinite;
         }
 
-        @keyframes menu-float {
-            0%, 100% {
-                transform: translateY(0);
-            }
-            50% {
-                transform: translateY(-8px);
+        .menu-content,
+        .game-header,
+        .status-bar,
+        .panel-heading,
+        .hand-heading,
+        .log-panel > h2,
+        .log-list {
+            transition: transform 180ms ease-out;
+        }
+
+        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+            .menu-content:hover,
+            .game-header:hover,
+            .status-bar:hover,
+            .panel-heading:hover,
+            .hand-heading:hover,
+            .log-panel > h2:hover,
+            .log-list:hover {
+                transform: translateY(-2px);
             }
         }
 
@@ -113,7 +121,6 @@
             color: #999;
             font-size: 11px;
             letter-spacing: 1.5px;
-            text-transform: uppercase;
         }
 
         .menu-actions,
@@ -122,10 +129,6 @@
             flex-wrap: wrap;
             justify-content: center;
             gap: 8px;
-        }
-
-        .menu-actions .button {
-            min-width: 140px;
         }
 
         .instructions {
@@ -148,8 +151,15 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .menu-content {
-                animation: none;
+            .menu-content,
+            .game-header,
+            .status-bar,
+            .panel-heading,
+            .hand-heading,
+            .log-panel > h2,
+            .log-list {
+                transition: none;
+                transform: none;
             }
         }
 
@@ -158,29 +168,39 @@
             font-size: 13px;
         }
 
+        #game-area {
+            text-align: center;
+        }
+
+        .game-header {
+            flex-direction: column;
+            align-items: center;
+            border: 0;
+            padding-bottom: 0;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
         .header-actions {
-            justify-content: flex-end;
+            justify-content: center;
         }
 
         .status-bar {
             display: flex;
             flex-wrap: wrap;
-            gap: 7px;
-            margin-bottom: 10px;
+            justify-content: center;
+            gap: 12px 24px;
+            margin-bottom: 18px;
         }
 
         .status-item {
-            background: #191919;
-            border: 1px solid #444;
-            border-radius: 4px;
-            padding: 7px 10px;
-            min-width: 85px;
+            min-width: 65px;
+            text-align: center;
         }
 
         .status-label {
             color: #999;
-            font-size: 11px;
-            text-transform: uppercase;
+            font-size: 13px;
         }
 
         .status-value {
@@ -190,35 +210,64 @@
             font-weight: bold;
         }
 
-        #event-description {
+        .event-quote {
             display: block;
-            max-width: 240px;
-            margin-top: 5px;
-            font-size: 12px;
+            max-width: 300px;
+            margin: 3px auto 0;
+            color: #bbb;
+            font-size: 14px;
+            font-style: italic;
         }
 
-        .message {
-            padding: 9px 11px;
-            margin-bottom: 10px;
+        #event-description {
+            display: block;
+            max-width: 300px;
+            margin: 3px auto 0;
+            font-size: 14px;
+        }
+
+        .event-notification {
+            position: fixed;
+            z-index: 11;
+            top: 68px;
+            left: 50%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: min(440px, calc(100vw - 32px));
+            padding: 12px 16px;
             border: 1px solid #555;
-            border-radius: 4px;
-            background: #1b1b1b;
-            min-height: 38px;
+            background: #111;
+            color: white;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -8px);
         }
 
         .roll-result {
             position: fixed;
-            z-index: 10;
-            top: 24px;
+            z-index: 12;
+            top: 180px;
             left: 50%;
-            padding: 10px 18px;
-            border: 1px solid #666;
-            border-radius: 6px;
-            background: #222;
+            width: min(440px, calc(100vw - 32px));
+            padding: 12px 16px;
+            border: 1px solid #555;
+            background: #111;
             color: white;
-            font-size: 24px;
-            font-weight: bold;
-            transform: translateX(-50%);
+            font-size: 16px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -8px);
+        }
+
+        .event-notification[hidden] {
+            display: none;
+        }
+
+        .event-notification--show {
+            animation: event-notification-pop 300ms ease-out both;
         }
 
         .roll-result[hidden] {
@@ -226,83 +275,80 @@
         }
 
         .roll-result--show {
-            animation: roll-result-pop 850ms ease-out both;
+            animation: event-notification-pop 300ms ease-out both;
         }
 
         .roll-result--show.roll-result--success {
             animation:
-                roll-result-pop 850ms ease-out both,
-                roll-result-success-flash 850ms ease-out both;
+                event-notification-pop 300ms ease-out both,
+                roll-result-success-flash 1300ms ease-out both;
         }
 
         .roll-result--show.roll-result--failure {
             animation:
-                roll-result-pop 850ms ease-out both,
-                roll-result-failure-flash 850ms ease-out both;
+                event-notification-pop 300ms ease-out both,
+                roll-result-failure-flash 1300ms ease-out both;
         }
 
-        @keyframes roll-result-pop {
+        .event-notification-quote {
+            color: #ccc;
+            font-style: italic;
+        }
+
+        .event-notification-description {
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        @keyframes event-notification-pop {
             from {
                 opacity: 0;
-                transform: translate(-50%, -10px) scale(0.8);
-            }
-            25% {
-                opacity: 1;
-                transform: translate(-50%, 0) scale(1.08);
+                transform: translate(-50%, -8px);
             }
             to {
                 opacity: 1;
-                transform: translate(-50%, 0) scale(1);
+                transform: translate(-50%, 0);
             }
         }
 
         @keyframes roll-result-success-flash {
             0%, 100% {
-                border-color: #666;
-                background: #222;
-                box-shadow: 0 0 0 transparent;
+                color: white;
+                text-shadow: 0 0 0 transparent;
             }
             35% {
-                border-color: #8bd19a;
-                background: #193020;
-                box-shadow: 0 0 16px 3px #8bd19a88;
+                color: #8bd19a;
+                text-shadow: 0 0 16px #8bd19a88;
             }
         }
 
         @keyframes roll-result-failure-flash {
             0%, 100% {
-                border-color: #666;
-                background: #222;
-                box-shadow: 0 0 0 transparent;
+                color: white;
+                text-shadow: 0 0 0 transparent;
             }
             35% {
-                border-color: #e58b8b;
-                background: #3a2020;
-                box-shadow: 0 0 16px 3px #e58b8b88;
+                color: #e58b8b;
+                text-shadow: 0 0 16px #e58b8b88;
             }
         }
 
         .battle-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            column-gap: 64px;
+            row-gap: 24px;
         }
 
         .panel {
-            border: 1px solid #444;
-            border-radius: 5px;
-            background: #181818;
-            padding: 10px;
             min-width: 0;
         }
 
         .panel-heading {
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
             align-items: center;
-            gap: 10px;
-            border-bottom: 1px solid #333;
-            padding-bottom: 7px;
+            gap: 12px;
             margin-bottom: 8px;
         }
 
@@ -310,6 +356,17 @@
             font-size: 15px;
             font-weight: bold;
         }
+
+        .score-details {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 4px;
+            color: #aaa;
+            font-size: 14px;
+            font-weight: normal;
+        }
+
         /* #region CARDSTUFFS */
         /* CARD GRID */
 
@@ -321,29 +378,34 @@
             align-content: start;
         }
 
+        #player-hand {
+            grid-template-columns: repeat(auto-fit, minmax(125px, 185px));
+            justify-content: center;
+        }
+
 
         /* CARD */
 
         .card {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 4px;
 
             width: 100%;
-            min-height: 185px;
-            aspect-ratio: 0.72 / 1;
+            min-height: 145px;
 
-            padding: 8px;
+            padding: 4px 0;
 
-            background: #1b1b1b;
+            background: transparent;
             color: #eee;
 
-            border: 1px solid #444;
-            border-radius: 5px;
+            border: 0;
+            border-radius: 0;
 
-            text-align: left;
+            align-items: center;
+            text-align: center;
 
-            transition: 0.15s ease;
+            transition: 0.2s ease;
         }
 
 
@@ -353,38 +415,39 @@
             color: #777;
             font-size: 9px;
             letter-spacing: 1px;
-            text-transform: uppercase;
         }
 
 
         /* CARD NAME */
 
         .card-name {
-            font-size: 12px;
+            width: fit-content;
+            max-width: 100%;
+            font-size: 14px;
             font-weight: bold;
 
-            padding-bottom: 5px;
+            padding-bottom: 3px;
             border-bottom: 1px solid #444;
         }
 
         /* CARD QUOTE */
 
         .card-quote {
-            flex: 1;
-
+            width: fit-content;
+            max-width: 100%;
             color: #aaa;
-            font-size: 11px;
+            font-size: 13px;
             line-height: 1.5;
         }
 
         /* CARD DESCRIPTION */
 
         .card-description {
-            flex: 1;
-
+            width: fit-content;
+            max-width: 100%;
             color: #aaa;
-            font-size: 9px;
-            line-height: 1.5;
+            font-size: 12px;
+            line-height: 1.55;
         }
 
 
@@ -392,14 +455,36 @@
 
         .card-stats {
             display: flex;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
+            flex-wrap: wrap;
             gap: 5px;
+            width: 100%;
 
-            padding-top: 8px;
+            padding-top: 5px;
             border-top: 1px solid #444;
 
-            font-size: 10px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .card-name,
+        .card-quote,
+        .card-description,
+        .card-stats > * {
+            transition:
+                transform 180ms ease,
+                color 180ms ease,
+                text-shadow 180ms ease;
+        }
+
+        .card-name:hover,
+        .card-quote:hover,
+        .card-description:hover,
+        .card-stats > *:hover {
+            color: white;
+            text-shadow: 0 0 8px #ffffff66;
+            transform: translateY(-2px);
         }
 
         .card-stats > * {
@@ -424,12 +509,6 @@
             opacity: 0.4;
         }
 
-        .card.playable:hover:not(:disabled) {
-            background: #242424;
-            border-color: #aaa;
-            transform: translateY(-3px);
-        }
-
         .card.playable:active:not(:disabled) {
             transform: translateY(0);
         }
@@ -440,48 +519,70 @@
         }
 
         .card-anim--played {
-            animation: card-played 320ms ease-out both;
+            animation: card-played 400ms ease-out both;
         }
 
         .card-anim--drawn {
-            animation: card-drawn 300ms ease-out both;
+            animation: card-drawn 380ms ease-out both;
+        }
+
+        .card-anim--drawn.card-anim--power-up {
+            animation:
+                card-drawn 380ms ease-out both,
+                card-power-increase 500ms ease-out both;
+        }
+
+        .card-anim--drawn.card-anim--power-down {
+            animation:
+                card-drawn 380ms ease-out both,
+                card-power-decrease 500ms ease-out both;
         }
 
         .card-anim--power-up {
-            animation: card-power-increase 420ms ease-out both;
+            animation: card-power-increase 500ms ease-out both;
+        }
+
+        .card-anim--power-up > *,
+        .card-anim--power-up .card-stats > * {
+            animation: card-power-increase 500ms ease-out both;
         }
 
         .card-anim--power-down {
-            animation: card-power-decrease 420ms ease-out both;
+            animation: card-power-decrease 500ms ease-out both;
+        }
+
+        .card-anim--power-down > *,
+        .card-anim--power-down .card-stats > * {
+            animation: card-power-decrease 500ms ease-out both;
         }
 
         .card-anim--destroyed {
             pointer-events: none;
-            animation: card-destroyed 480ms ease-in both;
+            animation: card-destroyed 580ms ease-in both;
         }
 
         .card-anim--played.card-anim--power-up {
             animation:
-                card-played 320ms ease-out both,
-                card-power-increase 420ms ease-out both;
+                card-played 400ms ease-out both,
+                card-power-increase 500ms ease-out both;
         }
 
         .card-anim--played.card-anim--power-down {
             animation:
-                card-played 320ms ease-out both,
-                card-power-decrease 420ms ease-out both;
+                card-played 400ms ease-out both,
+                card-power-decrease 500ms ease-out both;
         }
 
         .card-anim--destroyed.card-anim--power-up {
             animation:
-                card-destroyed 480ms ease-in both,
-                card-power-increase 420ms ease-out both;
+                card-destroyed 580ms ease-in both,
+                card-power-increase 500ms ease-out both;
         }
 
         .card-anim--destroyed.card-anim--power-down {
             animation:
-                card-destroyed 480ms ease-in both,
-                card-power-decrease 420ms ease-out both;
+                card-destroyed 580ms ease-in both,
+                card-power-decrease 500ms ease-out both;
         }
 
         @keyframes card-played {
@@ -497,38 +598,36 @@
 
         @keyframes card-drawn {
             from {
-                background-color: #293a2b;
-                box-shadow: 0 0 8px 2px #8bd19a44;
+                opacity: 0;
+                transform: translateY(12px) scale(0.96);
+                text-shadow: 0 0 8px #8bd19a88;
             }
             to {
-                background-color: #1b1b1b;
-                box-shadow: 0 0 0 0 transparent;
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                text-shadow: 0 0 0 transparent;
             }
         }
 
         @keyframes card-power-increase {
             0%, 100% {
-                background: #1b1b1b;
-                border-color: #444;
-                box-shadow: 0 0 0 0 transparent;
+                transform: scale(1);
+                text-shadow: 0 0 0 transparent;
             }
             45% {
-                background: #293a2b;
-                border-color: #8bd19a;
-                box-shadow: 0 0 8px 2px #8bd19a66;
+                transform: scale(1.08);
+                text-shadow: 0 0 8px #8bd19a88;
             }
         }
 
         @keyframes card-power-decrease {
             0%, 100% {
-                background: #1b1b1b;
-                border-color: #444;
-                box-shadow: 0 0 0 0 transparent;
+                transform: scale(1);
+                text-shadow: 0 0 0 transparent;
             }
             45% {
-                background: #3a2929;
-                border-color: #d18b8b;
-                box-shadow: 0 0 8px 2px #d18b8b66;
+                transform: scale(0.96);
+                text-shadow: 0 0 8px #d18b8b88;
             }
         }
 
@@ -548,13 +647,28 @@
                 animation-duration: 1ms;
             }
 
+            .card-anim--power-up > *,
+            .card-anim--power-up .card-stats > *,
+            .card-anim--power-down > *,
+            .card-anim--power-down .card-stats > * {
+                animation-duration: 1ms;
+            }
+
             .roll-result--show {
                 animation-duration: 1ms;
             }
 
             .roll-result--show.roll-result--success,
             .roll-result--show.roll-result--failure {
+                animation-duration: 1ms, 1ms;
+            }
+
+            .event-notification--show {
                 animation-duration: 1ms;
+            }
+
+            .card.playable:active:not(:disabled) {
+                transform: none;
             }
         }
         /* #endregion */
@@ -565,6 +679,12 @@
             padding: 10px 0;
         }
 
+        .card-row > .empty-state {
+            grid-column: 1 / -1;
+            justify-self: center;
+            text-align: center;
+        }
+
         .hand-panel {
             margin-top: 10px;
         }
@@ -572,8 +692,8 @@
         .hand-heading {
             display: flex;
             flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: baseline;
+            flex-direction: column;
+            align-items: center;
             gap: 8px;
             margin-bottom: 8px;
         }
@@ -581,6 +701,7 @@
         .actions {
             display: flex;
             flex-wrap: wrap;
+            justify-content: center;
             gap: 8px;
             margin-top: 10px;
         }
@@ -597,12 +718,22 @@
         }
 
         .log-list {
-            max-height: 180px;
-            overflow-y: auto;
-            padding-left: 20px;
-            color: #aaa;
-            font-size: 12px;
-            line-height: 1.6;
+            width: min(100%, 800px);
+            margin: 8px auto;
+            padding-left: 0;
+            list-style: none;
+            color: #bbb;
+            font-size: 14px;
+            line-height: 1.7;
+            text-align: left;
+        }
+
+        .log-list li {
+            padding: 8px 0;
+        }
+
+        .log-list li + li {
+            border-top: 1px solid #222;
         }
 
         .rules {
@@ -625,7 +756,7 @@
             }
 
             .header-actions {
-                justify-content: flex-start;
+                justify-content: center;
             }
 
             .battle-grid,
@@ -637,8 +768,8 @@
                 grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
             }
 
-            .card {
-                min-height: 165px;
+            #player-hand {
+                grid-template-columns: repeat(auto-fit, minmax(105px, 185px));
             }
 
             .menu-content {

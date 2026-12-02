@@ -373,6 +373,42 @@ This is the pattern used by Gamma: one successful roll gates both nested
 effects. The source card is excluded from the reduction while other active
 cards on both sides are affected.
 
+Events can use the same structure. Asteroid uses one roll condition to gate
+two independent `destroy_card` effects, selecting the highest-power active
+card from each side:
+
+```js
+{
+    type: "multiple",
+    condition: {
+        type: "roll",
+        sides: 100,
+        operator: "lte",
+        value: 50
+    },
+    effects: [
+        {
+            type: "destroy_card",
+            target: {
+                owner: "self",
+                zones: ["active"],
+                selection: "highest_power",
+                count: 1
+            }
+        },
+        {
+            type: "destroy_card",
+            target: {
+                owner: "enemy",
+                zones: ["active"],
+                selection: "highest_power",
+                count: 1
+            }
+        }
+    ]
+}
+```
+
 ### Summon cards
 
 Use the card's `id` in the `cards` list. Each summoned card is created in play,
@@ -451,10 +487,17 @@ Tubular counts cards in both hands; Apex uses `scaleType: "stat_count"` with
 - Search existing entries in `cards.js` for a close pattern before composing
   a new effect. The effect registry in `effects.js` is the definitive list of
   implemented effect types.
-- Events are defined separately in `events.js`. Each event has an `effects`
-  array whose effects resolve in order through the event-effect registry in
-  `game.js`. For example, `draw_cards` and `destroy_random_card` are separate
-  effects; both apply to each player, and their `amount` is per player.
+- Events are defined separately in `events.js`. Event effects resolve in order
+  and support the same `condition` and `multiple` composition as card effects.
+  Event-specific handlers in `game.js` support `draw_cards`, `modify_turn`,
+  `destroy_random_card`, `destroy_chance`, and `set_hand_size`; other effect
+  types use the shared effect registry in `effects.js`. In event targets,
+  `self` is the player and `enemy` is the opponent. `modify_turn` accepts
+  `energy`, `drawCost`, `cardCost`, and `drawBonus` modifiers for the current
+  turn. Events begin every three turns and last for those three turns;
+  one-shot effects resolve when the event begins, while `modify_turn` effects
+  are reapplied at the start of each remaining event turn. Both sides gain one
+  permanent energy after turns 3, 6, and 9.
 - After editing, run `node --check cards.js`, `node --check events.js`, and
   `node --check effects.js`, then test the card in a game to confirm its
   trigger and targets.

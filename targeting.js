@@ -89,19 +89,23 @@ function moveTarget(card, destination, reason = null) {
     }
 
     if (
-        sourceZone === "active" &&
         destination === "destroyed" &&
-        reason === "destroy"
+        (
+            (sourceZone === "active" && reason === "destroy") ||
+            sourceZone === "hand"
+        )
     ) {
         movedCard.destroying = true;
+        movedCard.destroyedFromHand = sourceZone === "hand";
         markCardAnimation(movedCard, "destroyed");
 
         setTimeout(() => {
             movedCard.destroying = false;
+            delete movedCard.destroyedFromHand;
             if (state?.player === movedCard.owner || state?.enemy === movedCard.owner) {
                 render();
             }
-        }, 500);
+        }, 600);
     }
 
     if (destination === "active" && reason === "play") {
