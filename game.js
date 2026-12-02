@@ -15,8 +15,17 @@ const EVENT_ACTION_DELAY = 450;
 const AI_THINK_DELAY = 1000;
 const EVENT_NOTIFICATION_DURATION = 3200;
 const ROLL_NOTIFICATION_DURATION = 2200;
-const EVENT_DURATION_TURNS = 3;
 const PERMANENT_ENERGY_INTERVAL = 3;
+const EVENT_DURATION_TURNS = PERMANENT_ENERGY_INTERVAL;
+
+function gainPermanentEnergy(owner, amount = 1) {
+    if (!state || state.turn % PERMANENT_ENERGY_INTERVAL !== 0) {
+        return false;
+    }
+
+    owner.maxEnergy += amount;
+    return true;
+}
 
 // ==================================================
 // HTML REFERENCES
@@ -138,7 +147,7 @@ function createSide(name) {
         activeCards: [],
         destroyedCards: [],
         energy: 0,
-        permanentEnergy: 0,
+        maxEnergy: 0,
         nextTurnEnergy: 0
     };
 
@@ -204,6 +213,11 @@ async function drawEvent() {
     state.eventDiscardPile.push(event);
     state.currentEvent = event;
     state.currentEventTurnsRemaining = EVENT_DURATION_TURNS;
+    for (const owner of [state.player, state.enemy]) {
+        owner.maxEnergy++;
+        owner.energy++;
+        log(`${owner.name}'s maximum energy increased to ${owner.maxEnergy}.`);
+    }
     showEventNotification(event);
     log(`Event: ${event.name}.`);
     await applyEvent(event, false, battleState);
@@ -431,7 +445,7 @@ async function startTurn(turn) {
     };
 
     for (const owner of [state.player, state.enemy]) {
-        owner.energy = turn + owner.permanentEnergy + owner.nextTurnEnergy;
+        owner.energy = owner.maxEnergy + owner.nextTurnEnergy;
         owner.nextTurnEnergy = 0;
     }
 
@@ -822,13 +836,6 @@ async function finishTurnResolution() {
         state.currentEventTurnsRemaining - 1
     );
 
-    if (state.turn % PERMANENT_ENERGY_INTERVAL === 0) {
-        for (const owner of [state.player, state.enemy]) {
-            owner.permanentEnergy++;
-            log(`${owner.name} gained 1 permanent energy.`);
-        }
-    }
-
     // Check whether the battle is over.
     if (state.turn >= state.maxTurns) {
 
@@ -1165,7 +1172,7 @@ function render() {
 
 
     elements.energyValue.textContent =
-        String(state.player.energy);
+        `${state.player.energy} / ${state.player.maxEnergy}`;
 
     elements.eventName.textContent =
         state.currentEvent?.name ?? "No event";

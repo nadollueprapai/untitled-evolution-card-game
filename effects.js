@@ -292,7 +292,10 @@ function effectModifyEnergy(effect, sourceCard, context) {
 
     switch (effect.duration) {
         case "permanent":
-            context.owner.permanentEnergy += amount;
+            if (!gainPermanentEnergy(context.owner, amount)) {
+                log(`${context.owner.name} cannot gain permanent energy outside turns 3, 6, and 9 from ${sourceCard.name}.`);
+                return;
+            }
             context.owner.energy = Math.max(0, context.owner.energy + amount);
             break;
         case "next_turn":

@@ -1154,7 +1154,7 @@ const CARDS = {
         cost: 2,
         power: 2,
         quote: "",
-        description: "On reveal: If you have at least 3 cards in your hand, gain 1 energy permanently.",
+        description: "On reveal during a 3-turn interval: If you have at least 3 cards in your hand, gain 1 energy permanently.",
         effects: [
             {
                 trigger: "on_play",

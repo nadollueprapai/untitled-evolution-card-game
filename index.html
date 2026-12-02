@@ -28,8 +28,8 @@
             <section id="instructions" class="instructions hidden">
                 <h2>How to Play</h2>
                 <ol>
-                    <li>Each battle lasts 10 turns. You gain energy equal to the turn number, modified by cards and events.</li>
-                    <li>Spend energy to play cards or draw cards. An event is drawn at the start of every turn.</li>
+                    <li>Each battle lasts 10 turns. Energy refills to its maximum at the start of each turn. Each new event increases the maximum energy by 1, starting at 1 on turn 1. Cards and events can modify energy.</li>
+                    <li>Spend energy to play cards or draw cards. A new event is drawn every 3 turns.</li>
                     <li>You and your opponent choose cards simultaneously. The leading side reveals first, and card effects resolve as cards are revealed.</li>
                     <li>Cards stay in play until destroyed. The side with the most total power after turn 10 wins.</li>
                     <li>There is no maximum hand size.</li>
@@ -72,7 +72,7 @@
 
             <div class="status-item">
                 <span class="status-label">Energy</span>
-                <strong id="energy-value" class="status-value">1</strong>
+                <strong id="energy-value" class="status-value">0 / 0</strong>
             </div>
 
             <div class="status-item">
